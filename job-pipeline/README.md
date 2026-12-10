@@ -11,7 +11,7 @@ sheet, both record what they checked and when, and both stop and tell you when
 something they depend on is down.
 
 This skill holds the prompts, the sheet layout, a reference catalog of free
-sources with their quirks, and two small scripts the agents call from a shell. It contains no
+sources with their quirks, and four small scripts the agents call from a shell. It contains no
 data. You bring your own sheet, email account and search criteria.
 
 It was built with Claude scheduled tasks and Claude's Gmail, Google Sheets and
@@ -70,16 +70,20 @@ These are the parts worth copying even if you use none of the prompts.
 5. **Verify at the source.** An aggregator listing is a lead, not a fact. A role
    goes on the sheet only after it is confirmed on the employer's own job board.
    A lead that cannot be confirmed goes in the report as unverified.
-6. **Deduplicate across every tab** before adding anything, with a script rather
+6. **Rate scam risk, don't remember it.** Every company gets a 1 to 5 rating
+   from a current web lookup plus the signals `scripts/scam_check.py` finds in
+   the posting (pay outside the role's norm, reposts, no employer posting,
+   payment requests). The pay range is set per role in the profile.
+7. **Deduplicate across every tab** before adding anything, with a script rather
    than by eye (`scripts/name_dedupe.py`).
-7. **Free sources only.** No paid plans, no logins, no getting past a bot check
+8. **Free sources only.** No paid plans, no logins, no getting past a bot check
    or CAPTCHA. When a source needs one of those, it goes on the "not used" list
    with the reason.
-8. **Batch writes and respect quotas.** Many rows per write call. On a quota
+9. **Batch writes and respect quotas.** Many rows per write call. On a quota
    error, wait a minute and retry.
-9. **Say what you assumed.** Defaults the agent chose (a funding floor, a tier
+10. **Say what you assumed.** Defaults the agent chose (a funding floor, a tier
    for a new kind of role) are listed in the report so you can change them.
-10. **Short reports.** One message: what changed, what is due, what needs your
+11. **Short reports.** One message: what changed, what is due, what needs your
     decision.
 
 ## Layout
@@ -94,11 +98,14 @@ Paths are relative to this folder.
 | `prompts/data-refresh.md` | Prompt for the data agent |
 | `schema/sheet.md` | Tabs, columns and the row 1 provenance format |
 | `schema/role-profile.md` | Format of the role profile |
+| `schema/scam-rating.md` | The lookup checks and the 1 to 5 rubric for scam risk |
 | `sources/catalog.md` | Reference list of free sources, endpoints, limits, quirks and which roles each fits |
 | `config.example.yaml` | Every placeholder the prompts use |
 | `scripts/ats_check.py` | Lists recent roles matching a role profile from public ATS boards |
+| `scripts/scam_check.py` | Scores postings 1 to 5 for scam risk from pay outside the role norm, reposts, no employer board posting, payment or personal data requests and, with `--lookup`, domain checks; the agent adds a web lookup rating |
+| `scripts/domain_check.py` | Checks a site's domain age and registrar (RDAP), DNS, whether the page loads, its HTTPS certificate and redirects, and older lookalike domains it may be copying |
 | `scripts/name_dedupe.py` | Finds which candidate names are already on the sheet |
-| `tests/` | Offline tests for both scripts |
+| `tests/` | Offline tests for the scripts |
 
 ## Setup
 
@@ -137,13 +144,20 @@ the [repo README](../README.md#install).
 python3 scripts/ats_check.py --since 2026-10-01 --profile role_profile.json \
   ashby:examplecorp greenhouse:example lever:example
 
+# Score postings for scam risk (see the script's docstring); add earlier findings
+python3 scripts/scam_check.py --lookup --profile role_profile.json \
+  --known-company "Old Scam Inc" --known-domain lookalike.example postings.json
+
+# Domain age, DNS, page and certificate for one site
+python3 scripts/domain_check.py https://example.com
+
 # Which of these names are already on any tab (export tabs to CSV first)
 python3 scripts/name_dedupe.py --candidates new.txt exports/*.csv
 
 python3 -m unittest discover -s tests
 ```
 
-Both scripts use only the Python standard library.
+All scripts use only the Python standard library.
 
 ## Limits
 

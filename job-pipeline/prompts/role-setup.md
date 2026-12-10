@@ -24,6 +24,8 @@ from the sheet, the config or an earlier search.
 5. Which job titles or words should rule a role out (seniority, functions,
    kinds of employer, pay type, on-site work)?
 6. Which locations, time zones and levels are allowed?
+7. What does this role normally pay, and per what (hour, month or year)? Give
+   a low and a high. Pay far outside this range is treated as a scam signal.
 
 If an answer is vague ("anything remote"), propose a concrete reading and ask
 the user to confirm it. A user with one role type still gets three degrees:
@@ -45,7 +47,11 @@ patterns on 10 real titles from a live board: some that should match, some that
 should not. Fix terms that match too much (a short word inside a longer one) or
 too little.
 
-Show the user the tiers and exclusions in plain language and get a yes before
+Add `pay` from answer 7 (format in `schema/role-profile.md`). Add `scam_filter`
+only to change a default. If the user gave no range, propose one from current
+postings for the role, say it is an assumption, and get a yes.
+
+Show the user the tiers, exclusions and pay range in plain language and get a yes before
 going on.
 
 STEP 3: FILL THE CONFIG

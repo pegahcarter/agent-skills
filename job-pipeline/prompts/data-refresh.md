@@ -73,6 +73,43 @@ what you tried. Before writing a stated fact about a company or round, confirm
 it refers to that company (short board slugs often match a different company)
 and that it is current.
 
+SCAM FILTER
+Rate every company 1 to 5 for scam risk (1 looks legitimate, 5 almost certainly
+a scam) before writing any row to Shortlist, Companies or Watchlist. Do not
+rely on a remembered list of scam names: look each company up now.
+1. Collect what earlier checks found. Read Dead Ends, the Ignore section of
+   Recruiters, and any scam notes on other tabs. List the companies and
+   domains marked as scams, and the patterns noted (for example a recruiter
+   writing from a lookalike of a real company's domain).
+2. Write the candidate postings to a scratch JSON file (company, title, pay
+   text, url, apply_url, description, company_site (the employer's own site,
+   taken from its board or a search, not from the posting), and
+   on_employer_board true or false once you have checked the employer's
+   board) and run
+   `scripts/scam_check.py --lookup --profile {{PROFILE_PATH}}` on it, adding
+   `--known-company NAME` and `--known-domain DOMAIN` for each earlier finding.
+   This gives a signal_score from the posting and from live domain checks of
+   its links (age, DNS, certificate, redirects, match with the employer's
+   site). If a result shows RDAP unreachable (`domain_check.py` lists it as
+   unchecked), look the domain age up another way.
+3. Look up each company with the checks in `schema/scam-rating.md`: identity
+   and team, domain registration and cross-links with the official site, the
+   role on the employer's own board, what the application asks for, the
+   sender's domain when email is involved, and scam reports. Free sources only,
+   and never open a link from a suspect posting in the main browser profile or
+   run anything it offers. Note a company that is shut down, or a name used by
+   different sites, as a finding. A match with an earlier finding is strong
+   evidence, but confirm it still applies. Also compare the posting with the
+   earlier patterns.
+4. Rate 1 to 5 with the rubric in `schema/scam-rating.md`, from the lookup, the
+   earlier findings and the signal score, with one sentence of evidence and the
+   checks you could not run. Put the rating in `research_score` and run the
+   script again. Skip a 4 or 5. Do not add a 3: report it as an unverified lead
+   with its evidence. A pay flag alone is not proof; check the employer's board.
+5. Report every 3 or higher with company, rating, evidence and link, so the user
+   can decide on Dead Ends. Write the rating in the report for any company
+   added that scored 2.
+
 WATCHLIST
 Watchlist is the list of boards this task re-checks. After each source, for
 every company you add to Shortlist, Companies (with a careers page) or New
@@ -125,6 +162,6 @@ REPORT
 Send one short message: (a) changes made to the sheet; (b) new Shortlist roles
 and companies (names for top-tier roles, counts for the rest), Watchlist rows
 added, New Raises rows added per source group; (c) anything that needs a
-decision: skipped or failed sources, boards that failed to load, assumptions
+decision: scam ratings of 3 or higher with evidence, skipped or failed sources, boards that failed to load, assumptions
 you made, and unverified leads. Plain prose, short sentences. If nothing
 changed, say so in one sentence.
