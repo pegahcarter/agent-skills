@@ -2,14 +2,16 @@
 
 A job search run by two scheduled AI agents, with a Google Sheet as the only record.
 
-One agent reads your email and updates the processes you are in. The other pulls
+A one-time role setup asks what role(s) you want, in first, second and third
+degree of fit, and builds your search profile and a source catalog from the
+answers. Then one agent reads your email and updates the processes you are in. The other pulls
 new openings and new funding rounds from free public sources, checks each lead
 on the employer's own job board, and adds what fits. Both write to the same
 sheet, both record what they checked and when, and both stop and tell you when
 something they depend on is down.
 
-This skill holds the prompts, the sheet layout, a catalog of free sources with
-their quirks, and two small scripts the agents call from a shell. It contains no
+This skill holds the prompts, the sheet layout, a reference catalog of free
+sources with their quirks, and two small scripts the agents call from a shell. It contains no
 data. You bring your own sheet, email account and search criteria.
 
 It was built with Claude scheduled tasks and Claude's Gmail, Google Sheets and
@@ -17,6 +19,12 @@ Chrome connectors, but the prompts are plain text and the design does not
 depend on one vendor.
 
 ## How it works
+
+Role setup runs first. It produces `role_profile.json` (three tiers of title
+terms, exclusions, search queries) and a `catalog.md` of sources that suit those
+roles. The ATS script and the data agent read them, so a search for data entry
+roles never inherits engineering patterns or crypto sources. The engineering
+profile in `profiles/engineering.json` is the default.
 
 ```
                  Monday 04:37 (your time zone)
@@ -81,12 +89,15 @@ Paths are relative to this folder.
 | Path | What it is |
 |---|---|
 | `SKILL.md` | Skill entry point: what the agents do, rules, which prompt to use |
+| `prompts/role-setup.md` | Setup prompt: asks what roles you want and builds the profile, config scope and catalog |
 | `prompts/email-sync.md` | Prompt for the email agent |
 | `prompts/data-refresh.md` | Prompt for the data agent |
 | `schema/sheet.md` | Tabs, columns and the row 1 provenance format |
-| `sources/catalog.md` | Free sources, endpoints, limits and known quirks |
+| `schema/role-profile.md` | Format of the role profile |
+| `profiles/engineering.json` | Default role profile and worked example |
+| `sources/catalog.md` | Reference list of free sources, endpoints, limits, quirks and which roles each fits |
 | `config.example.yaml` | Every placeholder the prompts use |
-| `scripts/ats_check.py` | Lists recent engineering roles from public ATS boards |
+| `scripts/ats_check.py` | Lists recent roles matching a role profile from public ATS boards |
 | `scripts/name_dedupe.py` | Finds which candidate names are already on the sheet |
 | `tests/` | Offline tests for both scripts |
 
@@ -101,25 +112,30 @@ Install the skill first. In Claude Code (2.1.275 or later), run:
 Or copy this folder to `~/.claude/skills/job-pipeline`. Steps for each are in
 the [repo README](../README.md#install).
 
-1. Make a Google Sheet with the tabs in `schema/sheet.md`. Put a one-paragraph
+1. Run `prompts/role-setup.md`. Answer its questions about the role(s) you
+   want and how a first, second and third degree fit differs. It writes
+   `role_profile.json` and `catalog.md` beside your config and fills the scope
+   in `config.yaml`. Skip this only if the engineering default suits you.
+2. Make a Google Sheet with the tabs in `schema/sheet.md`. Put a one-paragraph
    description in row 1 of each tab and the column headers in row 2.
-2. Copy `config.example.yaml` to `config.yaml` (the repo's root `.gitignore` ignores it) and fill
-   it in: sheet id, tab ids, time zone, target roles, regions to skip, and any
-   free API keys you have.
-3. Fill the placeholders in both prompts from your config. Put API keys only in
+3. Copy `config.example.yaml` to `config.yaml` (the repo's root `.gitignore` ignores it) and fill
+   it in: sheet id, tab ids, time zone, regions to skip, and any free API keys
+   you have. Role setup fills the role-dependent fields.
+4. Fill the placeholders in both prompts from your config. Put API keys only in
    the data agent's task, never in this repo.
-4. Create two scheduled tasks, one per prompt. Give the email agent only the
+5. Create two scheduled tasks, one per prompt. Give the email agent only the
    mail and sheet connectors. Give the data agent the sheet connector, a shell
    and browser access. If you use browser-only sources, bind the data task to
    the computer that runs the browser.
-5. Run each task once by hand and read the report before you let it run on a
+6. Run each task once by hand and read the report before you let it run on a
    schedule.
 
 ## Running the scripts
 
 ```bash
-# Recent engineering roles on public boards, newest first
-python3 scripts/ats_check.py --since 2026-10-01 \
+# Recent roles matching your profile on public boards, newest first
+# (omit --profile for the engineering default)
+python3 scripts/ats_check.py --since 2026-10-01 --profile role_profile.json \
   ashby:examplecorp greenhouse:example lever:example
 
 # Which of these names are already on any tab (export tabs to CSV first)

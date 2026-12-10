@@ -20,6 +20,11 @@ sheet:
 email:
   lookback_days: 8             # a little over the schedule interval
 
+# Role setup (prompts/role-setup.md) writes the two files below and fills
+# the role-dependent fields under scope. Keep both beside this file.
+profile: "role_profile.json"   # tiers, title terms, exclusions (schema/role-profile.md)
+catalog: "catalog.md"          # sources chosen for these roles
+
 scope:
   target_roles: >-
     smart contract, protocol, backend, full-stack, AI and ML engineering
@@ -28,8 +33,9 @@ scope:
   excluded_regions: "regions outside your working hours"
   excluded_company_types: "staffing agencies, and anything on Dead Ends"
   tier_rules: >-
-    Tier 1 = your core specialty; Tier 2 = adjacent roles at target companies;
-    Tier 3 = general roles elsewhere, tagged at the start of Why it fits
+    Tier 1 (first degree) = your core specialty; Tier 2 (second degree) =
+    adjacent roles at target companies; Tier 3 (third degree) = general roles
+    elsewhere, tagged at the start of Why it fits
   raise_filter: >-
     US or US-remote software companies, pre-seed to growth equity rounds,
     $5M or more or undisclosed

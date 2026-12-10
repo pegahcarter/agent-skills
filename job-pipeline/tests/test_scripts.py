@@ -1,4 +1,5 @@
 import csv
+import json
 import sys
 import tempfile
 import unittest
@@ -50,6 +51,42 @@ class AtsCheck(unittest.TestCase):
         titles = [j["title"] for j in ats_check.select(jobs)]
         self.assertEqual(sorted(titles), ["Applied AI Engineer", "LLM Inference Engineer",
                                           "Research Engineer, Evals"])
+
+    def test_default_profile_matches_engineering_titles(self):
+        titles = ["Full Stack Engineer", "fullstack dev", "Back-End Developer", "AI Researcher",
+                  "LLMs Engineer", "ML Ops", "Machine Learning Lead", "Smart Contract Auditor"]
+        jobs = [dict(title=t, location="", url=t, date=None, date_is_posting=False) for t in titles]
+        self.assertEqual(len(ats_check.select(jobs)), len(titles))
+
+    def test_profile_drives_patterns(self):
+        profile = {"tiers": [
+            {"tier": 1, "titles": ["data entry", "data-entry"]},
+            {"tier": 2, "titles": ["admin assistant"]},
+            {"tier": 3, "titles": ["ai"]}], "exclude_titles": ["manager", "ai trainer"]}
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "p.json")
+            path.write_text(json.dumps(profile))
+            include, exclude = ats_check.load_profile(path)
+        titles = ["Data Entry Clerk", "Data-Entry Specialist", "Remote Admin Assistant",
+                  "Data Entry Manager", "AI Trainer", "Smart Contract Engineer", "Maid"]
+        jobs = [dict(title=t, location="", url=t, date=None, date_is_posting=False) for t in titles]
+        kept = [j["title"] for j in ats_check.select(jobs, pattern=include, exclude=exclude)]
+        self.assertEqual(kept, ["Data Entry Clerk", "Data-Entry Specialist", "Remote Admin Assistant"])
+
+    def test_profile_without_exclusions_or_terms(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "p.json")
+            path.write_text(json.dumps({"tiers": [{"tier": 1, "titles": ["cashier"]}]}))
+            include, exclude = ats_check.load_profile(path)
+            self.assertIsNone(__import__("re").search(exclude, "cashier manager"))
+            path.write_text(json.dumps({"tiers": [{"tier": 1, "titles": []}]}))
+            with self.assertRaises(ValueError):
+                ats_check.load_profile(path)
+
+    def test_bundled_profile_has_three_tiers(self):
+        prof = json.loads(ats_check.DEFAULT_PROFILE.read_text())
+        self.assertEqual([t["tier"] for t in prof["tiers"]], [1, 2, 3])
+        self.assertTrue(all(t["titles"] and t["describe"] for t in prof["tiers"]))
 
     def test_bad_spec_returns_nonzero(self):
         self.assertEqual(ats_check.main(["nosuchboard:x"]), 1)

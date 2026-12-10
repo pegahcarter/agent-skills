@@ -1,12 +1,16 @@
 # Data refresh agent prompt
 
-Fill every `{{PLACEHOLDER}}` from `config.yaml`. Give this task the sheet
+Run `prompts/role-setup.md` first. It writes the role profile and the user's
+catalog, fills the scope fields in `config.yaml`, and rewrites the SOURCES list
+below for the chosen roles. Then fill every `{{PLACEHOLDER}}` from
+`config.yaml`. Give this task the sheet
 connector, a shell, web fetch and browser access. Put API keys in the task
 text only, in the KEYS block at the end, never in this repo.
 
 Sources are lettered so the prompt can say where each one's pull date lives.
-Delete the ones you do not use. Endpoints and quirks for each are in
-`sources/catalog.md`.
+The list below is the engineering and crypto default. Role setup replaces it
+with the sources in the user's catalog, `{{CATALOG_PATH}}`, which holds the
+endpoints and quirks for each.
 
 ---
 
@@ -54,7 +58,9 @@ Roles: {{TARGET_ROLES}}. Individual contributor roles at levels
 support, design, product, marketing, sales, operations and recruiting.
 Locations: {{ALLOWED_LOCATIONS}}. Skip {{EXCLUDED_REGIONS}} and in-person-only
 roles. Skip staffing agencies. Company types to skip: {{EXCLUDED_COMPANY_TYPES}}.
-Tiers: {{TIER_RULES}}.
+Tiers: {{TIER_RULES}}. These come from the role profile
+({{PROFILE_PATH}}); the title words in its tiers nominate a role, and the tier
+rule decides the tier.
 Do not count roles that only mention a target term in passing (for example an
 "AI sales" role).
 
@@ -73,7 +79,7 @@ Raises (with a board), check Watchlist column A. If it is not there, append one
 row (Company, Why on list, Source tabs, Board type, Board slug, Careers URL,
 Last job check, Notes). If it is there, add the new tab name to column C.
 
-SOURCES (details in sources/catalog.md)
+SOURCES (details in {{CATALOG_PATH}})
 a) Job API with free token ({{SOURCE_A_URL}}). Merge all tags, sort by date,
    keep rows since the last pull. Wait between calls as the catalog says.
 b) Category lists from a market data API with a free key. Finds companies, not
@@ -86,7 +92,8 @@ e) Hiring aggregator JSON file (public). Filter active rows since the last
 f) Remote job search API (public). Loose search: confirm on the employer's own
    board or list as unverified.
 g) Watchlist board re-check. For every Watchlist row with a known board type
-   and slug, run scripts/ats_check.py with --since set to the last pull date
+   and slug, run scripts/ats_check.py --profile {{PROFILE_PATH}} with --since
+   set to the last pull date
    (for rows added since the last pull, use no date so all open roles print).
    Write today's date in column G for every row read. Run this source last, so
    companies added this run get their first check.

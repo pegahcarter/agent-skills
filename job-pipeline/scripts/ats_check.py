@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""List open engineering roles from public job board APIs.
+"""List open roles matching a role profile from public job board APIs.
 
 Usage:
-    ats_check.py [--since YYYY-MM-DD] [--pattern REGEX] BOARD:SLUG [...]
+    ats_check.py [--since YYYY-MM-DD] [--profile FILE | --pattern REGEX] BOARD:SLUG [...]
 
 BOARD is one of ashby, greenhouse, lever, breezy, gem. Prints one tab-separated
 line per matching role: board, slug, date, title, location, url. Roles with no
@@ -20,16 +20,39 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from pathlib import Path
 
 UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/130.0 Safari/537.36")
 
-DEFAULT_PATTERN = (
-    r"engineer|developer|smart contract|solidity|protocol|backend|back-end|"
-    r"full.?stack|frontend|front-end|infrastructure|platform|security|"
-    r"\bml\b|machine learning|\bai\b|llm|inference|agentic|research engineer|evals?"
-)
-EXCLUDE = r"manager|director|head of|recruit|sales|marketing|designer|intern|new grad|junior"
+PROFILES_DIR = Path(__file__).resolve().parent.parent / "profiles"
+DEFAULT_PROFILE = PROFILES_DIR / "engineering.json"
+
+
+def _term_regex(term):
+    """Regex for one title term. Spaces and hyphens match each other or nothing;
+    terms of two letters or fewer match whole words only."""
+    t = term.strip()
+    body = r"[\s-]*".join(re.escape(w) for w in re.split(r"[\s-]+", t))
+    return rf"\b{body}\b" if len(t) <= 2 else body
+
+
+def terms_regex(terms):
+    return "|".join(_term_regex(t) for t in terms if t.strip())
+
+
+def load_profile(path=DEFAULT_PROFILE):
+    """Read a role profile (see schema/role-profile.md) and return (include, exclude)
+    regex strings: include is the union of every tier's title terms."""
+    with open(path, encoding="utf-8") as f:
+        prof = json.load(f)
+    include = terms_regex(t for tier in prof["tiers"] for t in tier["titles"])
+    if not include:
+        raise ValueError(f"{path}: no title terms in any tier")
+    return include, terms_regex(prof.get("exclude_titles", [])) or r"(?!)"
+
+
+DEFAULT_PATTERN, EXCLUDE = load_profile()
 
 
 def board_url(board, slug):
@@ -122,10 +145,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("boards", nargs="+", help="BOARD:SLUG, e.g. ashby:examplecorp")
     ap.add_argument("--since", help="YYYY-MM-DD; keep roles posted on or after this date")
-    ap.add_argument("--pattern", default=DEFAULT_PATTERN, help="title regex to keep")
+    ap.add_argument("--profile", help="role profile JSON; title terms from every tier "
+                    "become the include pattern (default: profiles/engineering.json)")
+    ap.add_argument("--pattern", help="title regex to keep (overrides the profile's terms)")
     ap.add_argument("--delay", type=float, default=1.0, help="seconds between boards")
     a = ap.parse_args(argv)
     since = _iso(a.since) if a.since else None
+    include, exclude = load_profile(a.profile) if a.profile else (DEFAULT_PATTERN, EXCLUDE)
+    pattern = a.pattern or include
     failed = 0
     for i, spec in enumerate(a.boards):
         board, _, slug = spec.partition(":")
@@ -141,7 +168,7 @@ def main(argv=None):
             print(f"fail\t{spec}\t{e}", file=sys.stderr)
             failed += 1
             continue
-        for j in select(jobs, since, a.pattern):
+        for j in select(jobs, since, pattern, exclude):
             d = j["date"].strftime("%Y-%m-%d") if j["date"] else "-"
             if not j["date_is_posting"]:
                 d = "updated:" + d

@@ -5,7 +5,7 @@ description: Use when the user wants to set up, run or fix the job-search agents
 
 # Job pipeline
 
-Two agents keep a job search current in one Google Sheet. The work lives in
+A role setup step and two agents keep a job search current in one Google Sheet. The work lives in
 the user's sheet. Your job is to set up or run the agents, keep the sheet
 correct, and say what still needs the user.
 
@@ -15,8 +15,13 @@ user's copy of `config.example.yaml`. It sits in this folder for a folder
 install. For a plugin install it is wherever the user keeps it; ask if you
 cannot find it.
 
-## The two agents
+## Role setup, then the two agents
 
+- **Role setup** runs first, and again when the search changes. It asks what
+  role(s) the user wants, with first, second and third degree of fit, and
+  writes a role profile. The profile sets the ATS script's title patterns and
+  the data agent's scope and tier rules, and it drives a fresh catalog of
+  sources chosen for those roles. Engineering is the default profile.
 - **Email sync** reads and searches the user's mail, then updates Pipeline,
   Recruiters and the applied or rejected status on Shortlist. It sets a
   follow-up date for every active process. It has read and search mail tools
@@ -25,7 +30,7 @@ cannot find it.
   sources, confirms each role on the employer's own board, and adds what fits
   to Shortlist, Watchlist, New Raises and Companies. It never reads email.
 
-Both report in one short message: what changed, what is due, what needs a
+Both agents report in one short message: what changed, what is due, what needs a
 decision. The sheet layout is in `schema/sheet.md`.
 
 ## Rules
@@ -50,10 +55,15 @@ decision. The sheet layout is in `schema/sheet.md`.
 
 | Request | Use |
 |---|---|
+| Set up for a new kind of search, or change the roles | `prompts/role-setup.md`, then `schema/role-profile.md` for the file format |
 | Set up the scheduled tasks | `prompts/email-sync.md` and `prompts/data-refresh.md`, one task each, following Setup in `README.md` |
 | Run the email sync now | `prompts/email-sync.md` |
 | Run the data refresh now | `prompts/data-refresh.md` |
-| Add a source | `sources/catalog.md` for the entry, then the SOURCES list in `prompts/data-refresh.md` |
+| Add a source | `sources/catalog.md` for the entry (with a "Fits" line), then the user's own catalog and the SOURCES list in `prompts/data-refresh.md` |
+
+Do role setup before setting up the data refresh task. Do not assume the
+engineering default: ask the user what roles they want, even if the config
+already holds an engineering scope.
 
 When setting up the scheduled tasks, fill every `{{PLACEHOLDER}}` in the
 prompt from `config.yaml`. A scheduled task does not run from this folder, so
