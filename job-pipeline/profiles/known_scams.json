@@ -1,0 +1,10 @@
+{
+  "companies": ["Rather Labs", "DeCruiz Labs"],
+  "domains": ["buildwithavail.xyz", "hubsai.net", "alkemihubsai.com", "sonictalent.xyz"],
+  "notes": {
+    "buildwithavail.xyz": "recruiter impersonating Avail",
+    "hubsai.net": "recruiter impersonating HubsAI/Alkemi",
+    "alkemihubsai.com": "recruiter impersonating HubsAI/Alkemi",
+    "sonictalent.xyz": "recruiter impersonating Sonic"
+  }
+}

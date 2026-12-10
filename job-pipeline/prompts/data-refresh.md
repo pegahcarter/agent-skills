@@ -72,6 +72,16 @@ what you tried. Before writing a stated fact about a company or round, confirm
 it refers to that company (short board slugs often match a different company)
 and that it is current.
 
+SCAM FILTER
+Before writing any row to Shortlist, Companies or Watchlist, write the
+candidate postings to a scratch JSON file (company, title, pay text, url,
+description, and on_employer_board true or false once you have checked the
+employer's board) and run `scripts/scam_check.py --profile {{PROFILE_PATH}}` on
+it. Do not judge scams by eye. Skip every `reject`. Treat every `review` as an
+unverified lead: do not add it, and report the company, link and flags. A pay
+flag alone is never proof: check the employer's own board before dropping it.
+Report each suspected scam by name so the user can decide on Dead Ends.
+
 WATCHLIST
 Watchlist is the list of boards this task re-checks. After each source, for
 every company you add to Shortlist, Companies (with a careers page) or New
@@ -124,6 +134,6 @@ REPORT
 Send one short message: (a) changes made to the sheet; (b) new Shortlist roles
 and companies (names for top-tier roles, counts for the rest), Watchlist rows
 added, New Raises rows added per source group; (c) anything that needs a
-decision: skipped or failed sources, boards that failed to load, assumptions
+decision: suspected scams and why they were flagged, skipped or failed sources, boards that failed to load, assumptions
 you made, and unverified leads. Plain prose, short sentences. If nothing
 changed, say so in one sentence.

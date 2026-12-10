@@ -49,7 +49,10 @@ decision. The sheet layout is in `schema/sheet.md`.
 7. Use free sources only. No paid plans, no sign-ins, no bot checks or
    CAPTCHAs.
 8. Write rows in batches. On a quota error, wait about a minute and retry.
-9. List every default you chose in the report.
+9. Run every candidate through `scripts/scam_check.py` before it is added. Skip
+   a `reject`, report a `review` as an unverified lead, and name each suspected
+   scam in the report. The pay range and settings come from the role profile.
+10. List every default you chose in the report.
 
 ## Tasks
 

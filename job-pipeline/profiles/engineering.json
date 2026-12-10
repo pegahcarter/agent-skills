@@ -24,6 +24,8 @@
   ],
   "exclude_titles": ["manager", "director", "head of", "recruit", "sales", "marketing", "designer",
                      "intern", "new grad", "junior"],
+  "pay": {"unit": "year", "min": 90000, "max": 300000},
+  "scam_filter": {"max_duplicates": 3},
   "queries": ["solidity", "smart contract", "blockchain", "software engineer", "backend engineer",
               "full stack engineer", "ai engineer", "machine learning engineer"]
 }
