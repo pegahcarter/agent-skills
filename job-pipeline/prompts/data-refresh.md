@@ -8,7 +8,8 @@ connector, a shell, web fetch and browser access. Put API keys in the task
 text only, in the KEYS block at the end, never in this repo.
 
 Sources are lettered so the prompt can say where each one's pull date lives.
-The list below is the engineering and crypto default. Role setup replaces it
+The list below is a template written for a crypto and engineering search. Role
+setup replaces it
 with the sources in the user's catalog, `{{CATALOG_PATH}}`, which holds the
 endpoints and quirks for each.
 

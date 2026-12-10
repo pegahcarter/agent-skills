@@ -21,7 +21,7 @@ cannot find it.
   role(s) the user wants, with first, second and third degree of fit, and
   writes a role profile. The profile sets the ATS script's title patterns and
   the data agent's scope and tier rules, and it drives a fresh catalog of
-  sources chosen for those roles. Engineering is the default profile.
+  sources chosen for those roles.
 - **Email sync** reads and searches the user's mail, then updates Pipeline,
   Recruiters and the applied or rejected status on Shortlist. It sets a
   follow-up date for every active process. It has read and search mail tools
@@ -61,9 +61,8 @@ decision. The sheet layout is in `schema/sheet.md`.
 | Run the data refresh now | `prompts/data-refresh.md` |
 | Add a source | `sources/catalog.md` for the entry (with a "Fits" line), then the user's own catalog and the SOURCES list in `prompts/data-refresh.md` |
 
-Do role setup before setting up the data refresh task. Do not assume the
-engineering default: ask the user what roles they want, even if the config
-already holds an engineering scope.
+Do role setup before setting up the data refresh task. There is no default role. Ask the user what roles they want, even if the
+config already holds a scope.
 
 When setting up the scheduled tasks, fill every `{{PLACEHOLDER}}` in the
 prompt from `config.yaml`. A scheduled task does not run from this folder, so

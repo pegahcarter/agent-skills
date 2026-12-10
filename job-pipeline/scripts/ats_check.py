@@ -2,7 +2,7 @@
 """List open roles matching a role profile from public job board APIs.
 
 Usage:
-    ats_check.py [--since YYYY-MM-DD] [--profile FILE | --pattern REGEX] BOARD:SLUG [...]
+    ats_check.py [--since YYYY-MM-DD] (--profile FILE | --pattern REGEX) BOARD:SLUG [...]
 
 BOARD is one of ashby, greenhouse, lever, breezy, gem. Prints one tab-separated
 line per matching role: board, slug, date, title, location, url. Roles with no
@@ -20,13 +20,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
-from pathlib import Path
 
 UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/130.0 Safari/537.36")
-
-PROFILES_DIR = Path(__file__).resolve().parent.parent / "profiles"
-DEFAULT_PROFILE = PROFILES_DIR / "engineering.json"
 
 
 def _term_regex(term):
@@ -41,7 +37,7 @@ def terms_regex(terms):
     return "|".join(_term_regex(t) for t in terms if t.strip())
 
 
-def load_profile(path=DEFAULT_PROFILE):
+def load_profile(path):
     """Read a role profile (see schema/role-profile.md) and return (include, exclude)
     regex strings: include is the union of every tier's title terms."""
     with open(path, encoding="utf-8") as f:
@@ -50,9 +46,6 @@ def load_profile(path=DEFAULT_PROFILE):
     if not include:
         raise ValueError(f"{path}: no title terms in any tier")
     return include, terms_regex(prof.get("exclude_titles", [])) or r"(?!)"
-
-
-DEFAULT_PATTERN, EXCLUDE = load_profile()
 
 
 def board_url(board, slug):
@@ -122,8 +115,8 @@ def normalize(board, data):
     return out
 
 
-def select(jobs, since=None, pattern=DEFAULT_PATTERN, exclude=EXCLUDE):
-    inc, exc = re.compile(pattern, re.I), re.compile(exclude, re.I)
+def select(jobs, pattern, since=None, exclude=None):
+    inc, exc = re.compile(pattern, re.I), re.compile(exclude or r"(?!)", re.I)
     keep = []
     for j in jobs:
         if not inc.search(j["title"]) or exc.search(j["title"]):
@@ -145,14 +138,15 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("boards", nargs="+", help="BOARD:SLUG, e.g. ashby:examplecorp")
     ap.add_argument("--since", help="YYYY-MM-DD; keep roles posted on or after this date")
-    ap.add_argument("--profile", help="role profile JSON; title terms from every tier "
-                    "become the include pattern (default: profiles/engineering.json)")
-    ap.add_argument("--pattern", help="title regex to keep (overrides the profile's terms)")
+    ap.add_argument("--profile", help="role profile JSON (schema/role-profile.md); title terms "
+                    "from every tier become the include pattern")
+    ap.add_argument("--pattern", help="title regex to keep, instead of a profile")
     ap.add_argument("--delay", type=float, default=1.0, help="seconds between boards")
     a = ap.parse_args(argv)
     since = _iso(a.since) if a.since else None
-    include, exclude = load_profile(a.profile) if a.profile else (DEFAULT_PATTERN, EXCLUDE)
-    pattern = a.pattern or include
+    if bool(a.profile) == bool(a.pattern):
+        ap.error("give exactly one of --profile and --pattern")
+    include, exclude = load_profile(a.profile) if a.profile else (a.pattern, None)
     failed = 0
     for i, spec in enumerate(a.boards):
         board, _, slug = spec.partition(":")
@@ -168,7 +162,7 @@ def main(argv=None):
             print(f"fail\t{spec}\t{e}", file=sys.stderr)
             failed += 1
             continue
-        for j in select(jobs, since, pattern, exclude):
+        for j in select(jobs, include, since, exclude):
             d = j["date"].strftime("%Y-%m-%d") if j["date"] else "-"
             if not j["date_is_posting"]:
                 d = "updated:" + d
