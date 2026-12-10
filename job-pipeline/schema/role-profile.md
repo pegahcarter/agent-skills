@@ -44,24 +44,33 @@ Rules for title terms:
 
 ## Scam filter
 
-`scripts/scam_check.py` flags likely scams and spam before a role reaches the
-sheet. A flag is either known (the company or a domain is on the recorded
-list) or scored. One known flag, or `reject_score` scored flags, gives the
-verdict `reject`. Any other flag gives `review`. No flags gives `ok`.
+Scam risk is rated 1 to 5: 1 looks legitimate, 3 is uncertain, 5 is almost
+certainly a scam. Scores 1 and 2 are `ok`, 3 is `review`, 4 and 5 are `reject`.
+Two steps produce the rating.
 
-| Check | Flags a posting when | Kind |
+1. `scripts/scam_check.py` scores what the posting itself shows (`signal_score`,
+   a base of 1 plus the points below, capped at 5).
+2. The agent looks the company up on the web (`prompts/data-refresh.md`, SCAM
+   FILTER) and passes its own 1 to 5 rating back as `research_score`. When
+   present, it replaces the signal score, so research can raise or lower it.
+
+| Check | Adds points when | Points |
 |---|---|---|
-| `known_scam` | the company name, or a domain in its url, sender or text, is in `profiles/known_scams.json` or the profile's `known_companies` and `known_domains` | known |
-| `pay_outlier` | stated pay, converted to the `pay.unit`, is above `pay.max * max_factor` or below `pay.min * min_factor` | scored |
-| `near_duplicates` | `max_duplicates` or more postings from one employer have near-identical titles | scored |
-| `not_on_employer_board` | the agent set `on_employer_board` to `false` after checking | scored |
-| `payment_request` | the title or text asks for a fee, equipment purchase, check deposit, bank or ID details, or chat-app-only contact | scored |
+| `known_scam` | the company name, or a domain in its url, sender or text, is in the profile's `known_companies` or `known_domains` | 4 |
+| `payment_request` | the title or text asks for a fee, equipment purchase, check deposit, bank or ID details, or chat-app-only contact | 3 |
+| `not_on_employer_board` | the agent set `on_employer_board` to `false` after checking | 2 |
+| `pay_outlier` | stated pay, converted to the `pay.unit`, is above `pay.max * max_factor` or below `pay.min * min_factor` | 1 |
+| `near_duplicates` | `max_duplicates` or more postings from one employer have near-identical titles | 1 |
+
+No company is on a built-in scam list. Scammers change names, and companies
+close, so a name alone says nothing without a current lookup. Add a company or
+domain to `known_companies` or `known_domains` only when you want it flagged
+without a lookup.
 
 `scam_filter` keys, with defaults: `max_factor` 1.5, `min_factor` 0.5,
 `max_duplicates` 3, `similarity` 0.85 (titles also match when one contains the
-other), `reject_score` 2, `disabled` (check names to turn off),
-`known_companies`, `known_domains` and `extra_payment_patterns` (regexes) to add
-to the shared lists.
+other), `disabled` (check names to turn off), `known_companies`,
+`known_domains` and `extra_payment_patterns` (regexes).
 
 The pay norm depends on the role, so set it from role setup. A $45 an hour
 data entry posting is far outside a $15 to $28 norm; the same rate is normal for

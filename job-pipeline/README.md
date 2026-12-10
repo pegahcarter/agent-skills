@@ -70,10 +70,10 @@ These are the parts worth copying even if you use none of the prompts.
 5. **Verify at the source.** An aggregator listing is a lead, not a fact. A role
    goes on the sheet only after it is confirmed on the employer's own job board.
    A lead that cannot be confirmed goes in the report as unverified.
-6. **Filter scams with a script.** Pay outside the role's norm, reposts, a
-   missing employer posting, payment requests and recorded scam names or
-   domains are checked by `scripts/scam_check.py`, with the pay range set per
-   role in the profile.
+6. **Rate scam risk, don't remember it.** Every company gets a 1 to 5 rating
+   from a current web lookup plus the signals `scripts/scam_check.py` finds in
+   the posting (pay outside the role's norm, reposts, no employer posting,
+   payment requests). The pay range is set per role in the profile.
 7. **Deduplicate across every tab** before adding anything, with a script rather
    than by eye (`scripts/name_dedupe.py`).
 8. **Free sources only.** No paid plans, no logins, no getting past a bot check
@@ -102,8 +102,7 @@ Paths are relative to this folder.
 | `sources/catalog.md` | Reference list of free sources, endpoints, limits, quirks and which roles each fits |
 | `config.example.yaml` | Every placeholder the prompts use |
 | `scripts/ats_check.py` | Lists recent roles matching a role profile from public ATS boards |
-| `scripts/scam_check.py` | Flags likely scams and spam: known scams, pay outside the role norm, reposts, no employer board posting, payment or personal data requests |
-| `profiles/known_scams.json` | Recorded scam companies and impersonation domains, shared by every profile |
+| `scripts/scam_check.py` | Scores postings 1 to 5 for scam risk from pay outside the role norm, reposts, no employer board posting and payment or personal data requests; the agent adds a web lookup rating |
 | `scripts/name_dedupe.py` | Finds which candidate names are already on the sheet |
 | `tests/` | Offline tests for the scripts |
 
@@ -144,7 +143,7 @@ the [repo README](../README.md#install).
 python3 scripts/ats_check.py --since 2026-10-01 --profile role_profile.json \
   ashby:examplecorp greenhouse:example lever:example
 
-# Flag likely scams in a JSON list of postings (see the script's docstring)
+# Score postings for scam risk (see the script's docstring)
 python3 scripts/scam_check.py --profile role_profile.json postings.json
 
 # Which of these names are already on any tab (export tabs to CSV first)

@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Flag likely scam or spam postings before they reach the sheet.
+"""Score postings for scam risk from 1 (looks legitimate) to 5 (almost certainly a scam).
 
 Usage:
-    scam_check.py [--profile FILE] [--known FILE] POSTINGS.json
+    scam_check.py [--profile FILE] POSTINGS.json
 
 POSTINGS.json is a list of objects. Every field is optional except company:
     company, title, pay (free text such as "$45/hr"), url, sender (email address),
-    description, on_employer_board (true, false or null when not checked)
+    description, on_employer_board (true, false or null when not checked),
+    research_score (1-5, the agent's rating after looking the company up)
 
-Prints one JSON object per posting: company, title, verdict, flags. Verdict is
-"reject" (a known scam, or reject_score flags), "review" (any flag) or "ok".
-Rules come from the role profile's "pay" and "scam_filter" objects
-(schema/role-profile.md) and from profiles/known_scams.json. Standard library only.
+The script scores what it can see in the posting (signal_score). It cannot look
+a company up: the agent does that and passes its rating back as research_score,
+which then replaces signal_score. Prints one JSON object per posting: company,
+title, signal_score, score, verdict, flags. Verdict is "reject" (score 4 or 5),
+"review" (3) or "ok" (1 or 2). Rules come from the role profile's "pay" and
+"scam_filter" objects (schema/role-profile.md). Standard library only.
 """
 import argparse
 import json
@@ -24,12 +27,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from name_dedupe import normalize  # noqa: E402
 
-PROFILES_DIR = Path(__file__).resolve().parent.parent / "profiles"
-DEFAULT_KNOWN = PROFILES_DIR / "known_scams.json"
 HOURS_PER_YEAR = 2080
 PER_YEAR = {"hour": HOURS_PER_YEAR, "day": 260, "week": 52, "month": 12, "year": 1}
 DEFAULTS = {"max_factor": 1.5, "min_factor": 0.5, "max_duplicates": 3,
-            "similarity": 0.85, "reject_score": 2, "disabled": [], "extra_payment_patterns": []}
+            "similarity": 0.85, "disabled": [], "extra_payment_patterns": [],
+            "known_companies": [], "known_domains": []}
+# Points added to a base score of 1 by each flag.
+WEIGHTS = {"known_scam": 4, "payment_request": 3, "not_on_employer_board": 2,
+           "pay_outlier": 1, "near_duplicates": 1}
 PAYMENT_PATTERNS = [
     r"\b(pay|send|wire|deposit)\b[^.]{0,40}\b(fee|deposit|fees)\b",
     r"\b(purchase|buy)\b[^.]{0,30}\b(equipment|laptop|software|gift cards?)\b",
@@ -68,19 +73,15 @@ def annualize(value, unit):
     return value * PER_YEAR[unit]
 
 
-def load_rules(profile_path=None, known_path=DEFAULT_KNOWN):
-    """Merge the profile's pay norm and scam_filter settings with the known list."""
+def load_rules(profile_path=None):
+    """Read the profile's pay norm and scam_filter settings."""
     prof = json.loads(Path(profile_path).read_text(encoding="utf-8")) if profile_path else {}
     cfg = {**DEFAULTS, **prof.get("scam_filter", {})}
-    known = json.loads(Path(known_path).read_text(encoding="utf-8"))
-    companies = list(known.get("companies", [])) + list(cfg.get("known_companies", []))
-    domains = list(known.get("domains", [])) + list(cfg.get("known_domains", []))
     return {
         "cfg": cfg,
         "pay": prof.get("pay"),
-        "companies": {normalize(c): c for c in companies},
-        "domains": [d.lower() for d in domains],
-        "notes": known.get("notes", {}),
+        "companies": {normalize(c): c for c in cfg["known_companies"]},
+        "domains": [d.lower() for d in cfg["known_domains"]],
         "payment_re": re.compile("|".join(PAYMENT_PATTERNS + cfg["extra_payment_patterns"]), re.I),
     }
 
@@ -89,32 +90,31 @@ def _hosts(*texts):
     return {m.group(1).lower() for t in texts if t for m in HOST_RE.finditer(str(t))}
 
 
-def _flag(code, severity, detail):
-    return {"code": code, "severity": severity, "detail": detail}
+def _flag(code, detail):
+    return {"code": code, "detail": detail}
 
 
 def check_one(p, rules):
-    """Flags for one posting. 'known' flags reject on their own; the rest score 1."""
+    """Flags for one posting."""
     off, flags = set(rules["cfg"]["disabled"]), []
     if "known_scam" not in off:
         name = normalize(p.get("company", ""))
         if name in rules["companies"]:
-            flags.append(_flag("known_scam", "known", f"company matches recorded scam {rules['companies'][name]!r}"))
+            flags.append(_flag("known_scam", f"company is on the user's scam list ({rules['companies'][name]!r})"))
         for h in sorted(_hosts(p.get("url"), p.get("sender"), p.get("description"))):
             for d in rules["domains"]:
                 if h == d or h.endswith("." + d):
-                    note = rules["notes"].get(d, "recorded scam domain")
-                    flags.append(_flag("known_scam", "known", f"{h}: {note}"))
+                    flags.append(_flag("known_scam", f"{h} is on the user's scam domain list"))
     if "pay_outlier" not in off:
         f = pay_flag(p.get("pay"), rules)
         if f:
             flags.append(f)
     if "not_on_employer_board" not in off and p.get("on_employer_board") is False:
-        flags.append(_flag("not_on_employer_board", "score", "not found on the employer's own board"))
+        flags.append(_flag("not_on_employer_board", "not found on the employer's own board"))
     if "payment_request" not in off:
         m = rules["payment_re"].search(" ".join(str(p.get(k) or "") for k in ("title", "description")))
         if m:
-            flags.append(_flag("payment_request", "score", f"asks for money or personal data: {m.group(0)!r}"))
+            flags.append(_flag("payment_request", f"asks for money or personal data: {m.group(0)!r}"))
     return flags
 
 
@@ -128,9 +128,9 @@ def pay_flag(text, rules):
     lo_n, hi_n = annualize(lo, unit) / scale, annualize(hi, unit) / scale
     cfg = rules["cfg"]
     if hi_n > norm["max"] * cfg["max_factor"]:
-        return _flag("pay_outlier", "score", f"{text!r} is far above the role norm ({norm['min']:g}-{norm['max']:g} per {norm['unit']})")
+        return _flag("pay_outlier", f"{text!r} is far above the role norm ({norm['min']:g}-{norm['max']:g} per {norm['unit']})")
     if lo_n < norm["min"] * cfg["min_factor"]:
-        return _flag("pay_outlier", "score", f"{text!r} is far below the role norm ({norm['min']:g}-{norm['max']:g} per {norm['unit']})")
+        return _flag("pay_outlier", f"{text!r} is far below the role norm ({norm['min']:g}-{norm['max']:g} per {norm['unit']})")
     return None
 
 
@@ -167,12 +167,14 @@ def check(postings, rules):
     for i, p in enumerate(postings):
         flags = check_one(p, rules)
         if i in dupes:
-            flags.append(_flag("near_duplicates", "score", f"{dupes[i]} near-identical postings from this employer"))
-        score = sum(f["severity"] == "score" for f in flags)
-        known = any(f["severity"] == "known" for f in flags)
-        verdict = "reject" if known or score >= rules["cfg"]["reject_score"] else "review" if flags else "ok"
+            flags.append(_flag("near_duplicates", f"{dupes[i]} near-identical postings from this employer"))
+        signal = min(5, 1 + sum(WEIGHTS[f["code"]] for f in flags))
+        score = p.get("research_score") or signal
+        if score not in (1, 2, 3, 4, 5):
+            raise ValueError(f"{p.get('company')}: research_score must be 1 to 5, got {score!r}")
+        verdict = "reject" if score >= 4 else "review" if score == 3 else "ok"
         out.append({"company": p.get("company", ""), "title": p.get("title", ""),
-                    "verdict": verdict, "flags": [f"{f['code']}: {f['detail']}" for f in flags]})
+                    "signal_score": signal, "score": score, "verdict": verdict, "flags": [f"{f['code']}: {f['detail']}" for f in flags]})
     return out
 
 
@@ -180,10 +182,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("postings", help="JSON file: a list of postings")
     ap.add_argument("--profile", help="role profile JSON with pay and scam_filter (optional)")
-    ap.add_argument("--known", default=str(DEFAULT_KNOWN), help="known scams JSON")
     a = ap.parse_args(argv)
     postings = json.loads(Path(a.postings).read_text(encoding="utf-8"))
-    results = check(postings, load_rules(a.profile, a.known))
+    results = check(postings, load_rules(a.profile))
     for r in results:
         print(json.dumps(r))
     return 0

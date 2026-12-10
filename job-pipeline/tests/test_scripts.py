@@ -105,8 +105,8 @@ def rules_for(profile=None):
         return scam_check.load_rules(path)
 
 
-def verdicts(postings, profile=None):
-    return [r["verdict"] for r in scam_check.check(postings, rules_for(profile))]
+def scores(postings, profile=None):
+    return [r["signal_score"] for r in scam_check.check(postings, rules_for(profile))]
 
 
 class ScamCheck(unittest.TestCase):
@@ -121,68 +121,72 @@ class ScamCheck(unittest.TestCase):
         posts = [{"company": "A", "pay": "$45/hr"}, {"company": "B", "pay": "$22/hr"},
                  {"company": "C", "pay": "$40,000 a year"}, {"company": "D", "pay": "$5/hr"},
                  {"company": "E", "pay": "$250,000/yr"}]
-        self.assertEqual(verdicts(posts, DATA_ENTRY), ["review", "ok", "ok", "review", "review"])
+        res = scam_check.check(posts, rules_for(DATA_ENTRY))
+        self.assertEqual([r["signal_score"] for r in res], [2, 1, 1, 2, 2])
+        self.assertTrue(res[0]["flags"][0].startswith("pay_outlier"))
 
     def test_pay_unit_conversion_into_norm_unit(self):
         # $90k a year is about $43/hr, far above a data entry norm of $15-28/hr
-        self.assertEqual(verdicts([{"company": "A", "pay": "$90,000/yr"}], DATA_ENTRY), ["review"])
-        self.assertEqual(verdicts([{"company": "A", "pay": "$90,000/yr"}]), ["ok"])
+        self.assertEqual(scores([{"company": "A", "pay": "$90,000/yr"}], DATA_ENTRY), [2])
+        self.assertEqual(scores([{"company": "A", "pay": "$90,000/yr"}]), [1])
 
     def test_no_pay_check_without_profile_norm(self):
-        self.assertEqual(verdicts([{"company": "A", "pay": "$1/hr"}], {"tiers": []}), ["ok"])
+        self.assertEqual(scores([{"company": "A", "pay": "$1/hr"}], {"tiers": []}), [1])
 
-    def test_known_scam_company_and_domains_reject(self):
-        posts = [{"company": "Rather Labs, Inc."}, {"company": "DeCruiz Labs"},
-                 {"company": "Avail", "sender": "jobs@buildwithavail.xyz"},
-                 {"company": "Alkemi", "url": "https://careers.alkemihubsai.com/x"},
-                 {"company": "Sonic", "description": "email hr@sonictalent.xyz"},
-                 {"company": "Avail", "url": "https://jobs.ashbyhq.com/avail"}]
-        self.assertEqual(verdicts(posts), ["reject"] * 5 + ["ok"])
+    def test_no_company_is_flagged_by_default(self):
+        self.assertEqual(scores([{"company": "Rather Labs", "sender": "a@buildwithavail.xyz"}]), [1])
 
-    def test_user_additions_extend_known_list(self):
+    def test_user_scam_list_flags_company_and_domains(self):
         prof = {"scam_filter": {"known_companies": ["Shady Co"], "known_domains": ["shady.example"]}}
-        self.assertEqual(verdicts([{"company": "Shady Co"},
-                                   {"company": "X", "sender": "a@mail.shady.example"}], prof),
-                         ["reject", "reject"])
+        posts = [{"company": "Shady Co, Inc."}, {"company": "X", "sender": "a@mail.shady.example"},
+                 {"company": "Y", "url": "https://jobs.ashbyhq.com/y"}]
+        self.assertEqual(scores(posts, prof), [5, 5, 1])
 
     def test_near_duplicate_reposts_flag_the_group(self):
         titles = ["Data Entry Clerk", "Data Entry Clerk ", "Data Entry Clerk - Remote"]
         posts = [{"company": "Bulk Co", "title": t} for t in titles]
         posts.append({"company": "Bulk Co", "title": "Payroll Analyst"})
         posts.append({"company": "Other", "title": "Data Entry Clerk"})
-        self.assertEqual(verdicts(posts), ["review", "review", "review", "ok", "ok"])
+        self.assertEqual(scores(posts), [2, 2, 2, 1, 1])
 
-    def test_not_on_employer_board_and_payment_request_reject_together(self):
+    def test_not_on_employer_board_and_payment_request(self):
+        self.assertEqual(scores([{"company": "X", "on_employer_board": False}]), [3])
+        self.assertEqual(scores([{"company": "X", "on_employer_board": None}]), [1])
         post = {"company": "X", "on_employer_board": False,
                 "description": "You will purchase equipment from our vendor first."}
         res = scam_check.check([post], rules_for())[0]
-        self.assertEqual(res["verdict"], "reject")
-        self.assertEqual(len(res["flags"]), 2)
-        self.assertEqual(verdicts([{"company": "X", "on_employer_board": False}]), ["review"])
-        self.assertEqual(verdicts([{"company": "X", "on_employer_board": None}]), ["ok"])
-
-    def test_personal_data_request(self):
+        self.assertEqual((res["signal_score"], res["verdict"], len(res["flags"])), (5, "reject", 2))
         post = {"company": "X", "description": "Send your bank account and SSN to start."}
-        self.assertEqual(verdicts([post]), ["review"])
+        self.assertEqual(scores([post]), [4])
 
-    def test_disabled_checks_and_reject_score(self):
-        prof = {"scam_filter": {"disabled": ["not_on_employer_board"], "reject_score": 1}}
-        self.assertEqual(verdicts([{"company": "X", "on_employer_board": False}], prof), ["ok"])
-        prof = {"scam_filter": {"reject_score": 1}}
-        self.assertEqual(verdicts([{"company": "X", "on_employer_board": False}], prof), ["reject"])
+    def test_research_score_replaces_signal_score(self):
+        post = {"company": "X", "on_employer_board": False, "research_score": 1}
+        res = scam_check.check([post], rules_for())[0]
+        self.assertEqual((res["signal_score"], res["score"], res["verdict"]), (3, 1, "ok"))
+        post = {"company": "X", "research_score": 4}
+        self.assertEqual(scam_check.check([post], rules_for())[0]["verdict"], "reject")
+        with self.assertRaises(ValueError):
+            scam_check.check([{"company": "X", "research_score": 7}], rules_for())
 
-    def test_bundled_profile_and_known_list_load(self):
+    def test_verdict_bands(self):
+        res = [scam_check.check([{"company": "X", "research_score": n}], rules_for())[0]["verdict"]
+               for n in (1, 2, 3, 4, 5)]
+        self.assertEqual(res, ["ok", "ok", "review", "reject", "reject"])
+
+    def test_disabled_checks(self):
+        prof = {"scam_filter": {"disabled": ["not_on_employer_board"]}}
+        self.assertEqual(scores([{"company": "X", "on_employer_board": False}], prof), [1])
+
+    def test_bundled_profile_loads(self):
         rules = scam_check.load_rules(ats_check.DEFAULT_PROFILE)
         self.assertEqual(rules["pay"]["unit"], "year")
-        self.assertIn("rather", rules["companies"])
-        self.assertTrue(all(d in rules["notes"] for d in rules["domains"]))
 
     def test_cli_prints_one_json_line_per_posting(self):
         import contextlib
         import io
         with tempfile.TemporaryDirectory() as d:
             path = Path(d, "posts.json")
-            path.write_text(json.dumps([{"company": "Rather Labs"}, {"company": "Fine Co"}]))
+            path.write_text(json.dumps([{"company": "A", "research_score": 5}, {"company": "B"}]))
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 self.assertEqual(scam_check.main([str(path)]), 0)

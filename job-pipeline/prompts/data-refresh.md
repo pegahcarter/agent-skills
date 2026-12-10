@@ -73,14 +73,27 @@ it refers to that company (short board slugs often match a different company)
 and that it is current.
 
 SCAM FILTER
-Before writing any row to Shortlist, Companies or Watchlist, write the
-candidate postings to a scratch JSON file (company, title, pay text, url,
-description, and on_employer_board true or false once you have checked the
-employer's board) and run `scripts/scam_check.py --profile {{PROFILE_PATH}}` on
-it. Do not judge scams by eye. Skip every `reject`. Treat every `review` as an
-unverified lead: do not add it, and report the company, link and flags. A pay
-flag alone is never proof: check the employer's own board before dropping it.
-Report each suspected scam by name so the user can decide on Dead Ends.
+Rate every company 1 to 5 for scam risk (1 looks legitimate, 5 almost certainly
+a scam) before writing any row to Shortlist, Companies or Watchlist. Do not
+rely on a remembered list of scam names: look each company up now.
+1. Write the candidate postings to a scratch JSON file (company, title, pay
+   text, url, description, and on_employer_board true or false once you have
+   checked the employer's board) and run
+   `scripts/scam_check.py --profile {{PROFILE_PATH}}` on it. This gives a
+   signal_score from the posting itself.
+2. Look up each company by name and by the domain in its posting: its own
+   website and careers page, whether the posting's domain and apply link match
+   that site, funding or press coverage, who the people are, how long the
+   domain has existed, and search results for "<company> scam" or reviews.
+   Free sources only. Note a company that is shut down, or a name used by
+   different sites, as a finding.
+3. Rate 1 to 5 from the lookup and the signal score, with one sentence of
+   evidence. Put the rating in `research_score` and run the script again.
+   Skip a 4 or 5. Do not add a 3: report it as an unverified lead with its
+   evidence. A pay flag alone is not proof; check the employer's board.
+4. Report every 3 or higher with company, rating, evidence and link, so the user
+   can decide on Dead Ends. Write the rating in the report for any company
+   added that scored 2.
 
 WATCHLIST
 Watchlist is the list of boards this task re-checks. After each source, for
@@ -134,6 +147,6 @@ REPORT
 Send one short message: (a) changes made to the sheet; (b) new Shortlist roles
 and companies (names for top-tier roles, counts for the rest), Watchlist rows
 added, New Raises rows added per source group; (c) anything that needs a
-decision: suspected scams and why they were flagged, skipped or failed sources, boards that failed to load, assumptions
+decision: scam ratings of 3 or higher with evidence, skipped or failed sources, boards that failed to load, assumptions
 you made, and unverified leads. Plain prose, short sentences. If nothing
 changed, say so in one sentence.
