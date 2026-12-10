@@ -39,7 +39,7 @@ Steps
    suspicious senders to the Ignore section: generic scraped pitches, domains
    that do not match the company they claim, free-mail addresses posing as
    companies, chat-app-first contact. Check a doubtful sender's domain against the
-   company's own site by search. Never engage with them.
+   sender checks in `schema/scam-rating.md`. Never engage with them.
 6. On Shortlist, only mark applied or rejected for companies already listed. Do
    not change any other notes.
 7. Update the "last updated" date in Pipeline row 1.

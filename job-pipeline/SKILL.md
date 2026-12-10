@@ -51,8 +51,9 @@ decision. The sheet layout is in `schema/sheet.md`.
 8. Write rows in batches. On a quota error, wait about a minute and retry.
 9. Rate every candidate company 1 to 5 for scam risk before it is added:
    `scripts/scam_check.py` scores the posting, then look the company up on the
-   web and rate it. Skip a 4 or 5, report a 3 as an unverified lead with its
-   evidence. The pay range and settings come from the role profile.
+   web and rate it with `schema/scam-rating.md`. Skip a 4 or 5, report a 3 as
+   an unverified lead with its evidence. The pay range and settings come from
+   the role profile.
 10. List every default you chose in the report.
 
 ## Tasks

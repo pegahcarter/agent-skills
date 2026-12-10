@@ -98,6 +98,7 @@ Paths are relative to this folder.
 | `prompts/data-refresh.md` | Prompt for the data agent |
 | `schema/sheet.md` | Tabs, columns and the row 1 provenance format |
 | `schema/role-profile.md` | Format of the role profile |
+| `schema/scam-rating.md` | The lookup checks and the 1 to 5 rubric for scam risk |
 | `sources/catalog.md` | Reference list of free sources, endpoints, limits, quirks and which roles each fits |
 | `config.example.yaml` | Every placeholder the prompts use |
 | `scripts/ats_check.py` | Lists recent roles matching a role profile from public ATS boards |

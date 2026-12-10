@@ -87,19 +87,20 @@ rely on a remembered list of scam names: look each company up now.
    `scripts/scam_check.py --profile {{PROFILE_PATH}}` on it, adding
    `--known-company NAME` and `--known-domain DOMAIN` for each earlier finding.
    This gives a signal_score from the posting itself.
-3. Look up each company by name and by the domain in its posting: its own
-   website and careers page, whether the posting's domain and apply link match
-   that site, funding or press coverage, who the people are, how long the
-   domain has existed, and search results for "<company> scam" or reviews.
-   Free sources only. Note a company that is shut down, or a name used by
+3. Look up each company with the checks in `schema/scam-rating.md`: identity
+   and team, domain registration and cross-links with the official site, the
+   role on the employer's own board, what the application asks for, the
+   sender's domain when email is involved, and scam reports. Free sources only,
+   and never open a link from a suspect posting in the main browser profile or
+   run anything it offers. Note a company that is shut down, or a name used by
    different sites, as a finding. A match with an earlier finding is strong
-   evidence, but confirm it still applies: a company may have shut down, and a
-   real company can be impersonated by a scammer on another domain. Also compare
-   the posting with the earlier patterns.
-4. Rate 1 to 5 from the lookup, the earlier findings and the signal score, with
-   one sentence of evidence. Put the rating in `research_score` and run the script again.
-   Skip a 4 or 5. Do not add a 3: report it as an unverified lead with its
-   evidence. A pay flag alone is not proof; check the employer's board.
+   evidence, but confirm it still applies. Also compare the posting with the
+   earlier patterns.
+4. Rate 1 to 5 with the rubric in `schema/scam-rating.md`, from the lookup, the
+   earlier findings and the signal score, with one sentence of evidence and the
+   checks you could not run. Put the rating in `research_score` and run the
+   script again. Skip a 4 or 5. Do not add a 3: report it as an unverified lead
+   with its evidence. A pay flag alone is not proof; check the employer's board.
 5. Report every 3 or higher with company, rating, evidence and link, so the user
    can decide on Dead Ends. Write the rating in the report for any company
    added that scored 2.

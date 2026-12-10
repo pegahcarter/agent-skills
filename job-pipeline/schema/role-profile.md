@@ -52,8 +52,9 @@ Two steps produce the rating.
 1. `scripts/scam_check.py` scores what the posting itself shows (`signal_score`,
    a base of 1 plus the points below, capped at 5).
 2. The agent looks the company up on the web (`prompts/data-refresh.md`, SCAM
-   FILTER) and passes its own 1 to 5 rating back as `research_score`. When
-   present, it replaces the signal score, so research can raise or lower it.
+   FILTER) with the checks and rubric in `schema/scam-rating.md`, and passes its
+   own 1 to 5 rating back as `research_score`. When present, it replaces the
+   signal score, so research can raise or lower it.
 
 | Check | Adds points when | Points |
 |---|---|---|
