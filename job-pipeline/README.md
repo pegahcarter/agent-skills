@@ -142,8 +142,9 @@ the [repo README](../README.md#install).
 python3 scripts/ats_check.py --since 2026-10-01 --profile role_profile.json \
   ashby:examplecorp greenhouse:example lever:example
 
-# Score postings for scam risk (see the script's docstring)
-python3 scripts/scam_check.py --profile role_profile.json postings.json
+# Score postings for scam risk (see the script's docstring); add earlier findings
+python3 scripts/scam_check.py --profile role_profile.json \
+  --known-company "Old Scam Inc" --known-domain lookalike.example postings.json
 
 # Which of these names are already on any tab (export tabs to CSV first)
 python3 scripts/name_dedupe.py --candidates new.txt exports/*.csv

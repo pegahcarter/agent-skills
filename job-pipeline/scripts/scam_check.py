@@ -2,7 +2,7 @@
 """Score postings for scam risk from 1 (looks legitimate) to 5 (almost certainly a scam).
 
 Usage:
-    scam_check.py [--profile FILE] POSTINGS.json
+    scam_check.py [--profile FILE] [--known-company NAME]... [--known-domain DOMAIN]... POSTINGS.json
 
 POSTINGS.json is a list of objects. Every field is optional except company:
     company, title, pay (free text such as "$45/hr"), url, sender (email address),
@@ -14,7 +14,8 @@ a company up: the agent does that and passes its rating back as research_score,
 which then replaces signal_score. Prints one JSON object per posting: company,
 title, signal_score, score, verdict, flags. Verdict is "reject" (score 4 or 5),
 "review" (3) or "ok" (1 or 2). Rules come from the role profile's "pay" and
-"scam_filter" objects (schema/role-profile.md). Standard library only.
+"scam_filter" objects (schema/role-profile.md). --known-company and --known-domain add
+earlier scam findings (from the sheet) to the profile's lists. Standard library only.
 """
 import argparse
 import json
@@ -73,10 +74,13 @@ def annualize(value, unit):
     return value * PER_YEAR[unit]
 
 
-def load_rules(profile_path=None):
-    """Read the profile's pay norm and scam_filter settings."""
+def load_rules(profile_path=None, known_companies=(), known_domains=()):
+    """Read the profile's pay norm and scam_filter settings. The known lists add to
+    the profile's own."""
     prof = json.loads(Path(profile_path).read_text(encoding="utf-8")) if profile_path else {}
     cfg = {**DEFAULTS, **prof.get("scam_filter", {})}
+    cfg["known_companies"] = list(cfg["known_companies"]) + list(known_companies)
+    cfg["known_domains"] = list(cfg["known_domains"]) + list(known_domains)
     return {
         "cfg": cfg,
         "pay": prof.get("pay"),
@@ -182,9 +186,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("postings", help="JSON file: a list of postings")
     ap.add_argument("--profile", help="role profile JSON with pay and scam_filter (optional)")
+    ap.add_argument("--known-company", action="append", default=[], metavar="NAME",
+                    help="company previously found to be a scam (repeatable)")
+    ap.add_argument("--known-domain", action="append", default=[], metavar="DOMAIN",
+                    help="domain previously found to be a scam (repeatable)")
     a = ap.parse_args(argv)
     postings = json.loads(Path(a.postings).read_text(encoding="utf-8"))
-    results = check(postings, load_rules(a.profile))
+    results = check(postings, load_rules(a.profile, a.known_company, a.known_domain))
     for r in results:
         print(json.dumps(r))
     return 0

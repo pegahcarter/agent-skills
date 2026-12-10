@@ -203,6 +203,21 @@ class ScamCheck(unittest.TestCase):
         self.assertIsNone(rules["pay"])
         self.assertEqual(rules["cfg"]["max_duplicates"], 3)
 
+    def test_cli_known_options_add_earlier_findings(self):
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "posts.json")
+            path.write_text(json.dumps([{"company": "Old Scam Inc"},
+                                        {"company": "B", "sender": "x@lookalike.example"},
+                                        {"company": "C"}]))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                scam_check.main(["--known-company", "Old Scam", "--known-domain",
+                                 "lookalike.example", str(path)])
+        self.assertEqual([json.loads(l)["signal_score"] for l in buf.getvalue().splitlines()],
+                         [5, 5, 1])
+
     def test_cli_prints_one_json_line_per_posting(self):
         import contextlib
         import io

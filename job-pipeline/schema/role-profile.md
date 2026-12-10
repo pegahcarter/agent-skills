@@ -64,9 +64,12 @@ Two steps produce the rating.
 | `near_duplicates` | `max_duplicates` or more postings from one employer have near-identical titles | 1 |
 
 No company is on a built-in scam list. Scammers change names, and companies
-close, so a name alone says nothing without a current lookup. Add a company or
-domain to `known_companies` or `known_domains` only when you want it flagged
-without a lookup.
+close, so a name alone says nothing without a current lookup. The data refresh
+agent reads the user's earlier scam findings from the sheet (Dead Ends, the
+Recruiters Ignore section) each run and passes them to the script with
+`--known-company` and `--known-domain`; they are strong evidence, then
+re-checked. Put a company or domain in the profile's `known_companies` or
+`known_domains` to flag it on every run.
 
 `scam_filter` keys, with defaults: `max_factor` 1.5, `min_factor` 0.5,
 `max_duplicates` 3, `similarity` 0.85 (titles also match when one contains the
