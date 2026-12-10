@@ -62,6 +62,7 @@ Two steps produce the rating.
 | `payment_request` | the title or text asks for a fee, equipment purchase, check deposit, bank or ID details, or chat-app-only contact | 3 |
 | `not_on_employer_board` | the agent set `on_employer_board` to `false` after checking | 2 |
 | `domain_mismatch` | with `--lookup`, the apply link or sender domain is not the employer's own site (`company_site`) and not an applicant tracking host | 3 |
+| `lookalike_domain` | with `--lookup`, the domain resembles an older, existing domain (see Lookalike search below), and that domain is the employer's own site or no employer site was given | 3 |
 | `domain_young` | with `--lookup`, a posting, apply or sender domain was registered less than `young_domain_days` ago | 2 |
 | `domain_unresolved` | with `--lookup`, the domain has no DNS record | 2 |
 | `tls_invalid` | with `--lookup`, the HTTPS certificate fails verification | 2 |
@@ -86,3 +87,14 @@ other), `disabled` (check names to turn off), `known_companies`,
 The pay norm depends on the role, so set it from role setup. A $45 an hour
 data entry posting is far outside a $15 to $28 norm; the same rate is normal for
 many engineering roles. Without a `pay` object no pay check runs.
+
+### Lookalike search
+
+With `--lookup`, `domain_check.py` guesses the real domain a suspect one may be
+copying and checks which guesses exist. Guesses: the company's name, the domain
+with filler words (`talent`, `hq`, `careers`, `jobs` and similar), hyphens or
+look-alike characters (`rn` for `m`) undone under common TLDs, one-letter typos,
+and the profile's `known_domains` within edit distance. A guess counts only if
+it resolves and is older than the suspect by at least 180 days. The match is a
+lead, not proof: confirm that the older site belongs to the company the
+posting names, and that the real site never links to the suspect.

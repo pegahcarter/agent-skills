@@ -240,8 +240,8 @@ def fake_lookup(**fields):
     base = {"host": "", "domain": "", "created": "2015-01-01", "age_days": 4000, "registrar": "R",
             "registrant_hidden": True, "resolves": True, "http_status": 200, "final_host": None,
             "redirects_offsite": False, "tls_ok": True, "tls_error": None, "cert_age_days": 30,
-            "unchecked": []}
-    return lambda value: {**base, **fields}
+            "lookalikes": [], "unchecked": []}
+    return lambda value, **kw: {**base, **fields}
 
 
 class DomainCheck(unittest.TestCase):
@@ -278,7 +278,68 @@ class DomainCheck(unittest.TestCase):
         self.assertEqual(res["unchecked"], ["domain age", "registrar", "http", "tls"])
 
 
+class Lookalikes(unittest.TestCase):
+    def test_candidates_cover_common_copy_patterns(self):
+        cands = domain_check.lookalike_candidates("acme-talent.xyz", "Acme Labs")
+        for expected in ("acme.com", "acme.io", "acmelabs.com", "acme-talent.com"):
+            self.assertIn(expected, cands)
+        self.assertNotIn("acme-talent.xyz", cands)
+        self.assertIn("microsoft.com", domain_check.lookalike_candidates("rnicrosoft.com"))
+        self.assertIn("exmple.com", domain_check.lookalike_candidates("example.com"))
+        self.assertLessEqual(len(cands), 120)
+
+    def test_known_domains_within_edit_distance_come_first(self):
+        cands = domain_check.lookalike_candidates("hubsai.net", known=["hubs-ai.com", "unrelated.org"])
+        self.assertEqual(cands[0], "hubs-ai.com")
+        self.assertNotIn("unrelated.org", cands)
+
+    def test_find_lookalikes_returns_existing_domains_with_age(self):
+        rdap = lambda d: {"events": [{"eventAction": "registration", "eventDate": "2015-01-01T00:00:00Z"}]}
+        hits = domain_check.find_lookalikes("acme-talent.xyz", "Acme", rdap=rdap,
+                                            dns=lambda h: h == "acme.com", now=NOW)
+        self.assertEqual([(h["domain"], h["created"]) for h in hits], [("acme.com", "2015-01-01")])
+
+    def test_rdap_failure_is_tried_once(self):
+        calls = []
+
+        def rdap(d):
+            calls.append(d)
+            raise OSError("blocked")
+        hits = domain_check.find_lookalikes("acme-talent.xyz", "Acme", rdap=rdap,
+                                            dns=lambda h: h.startswith("acme."), now=NOW)
+        self.assertEqual(len(calls), 1)
+        self.assertGreater(len(hits), 1)
+        self.assertIsNone(hits[0]["age_days"])
+
+    def test_only_older_lookalikes_survive_lookup(self):
+        def rdap(d):
+            year = "2010" if d == "acme.com" else "2026"
+            return {"events": [{"eventAction": "registration", "eventDate": f"{year}-06-01T00:00:00Z"}]}
+        res = domain_check.lookup("https://acme-talent.xyz/x", rdap=rdap,
+                                  dns=lambda h: h in ("acme.com", "acme.io", "acme-talent.xyz"),
+                                  http=lambda h, u=None: {"http_status": 200, "final_host": h,
+                                                          "tls_error": None, "cert_start": None},
+                                  now=NOW, company="Acme")
+        self.assertEqual([h["domain"] for h in res["lookalikes"]], ["acme.com"])
+
+
 class ScamLookup(unittest.TestCase):
+    def test_lookalike_flag_names_the_original(self):
+        hit = {"domain": "acme.com", "created": "2010-06-01", "age_days": 6000}
+        names, res = self.flags({"company": "Acme", "url": "https://acme-talent.xyz"}, lookalikes=[hit])
+        self.assertEqual(names, ["lookalike_domain"])
+        self.assertIn("acme.com", res["flags"][0])
+        self.assertEqual(res["signal_score"], 4)
+
+    def test_lookalike_matching_employer_site_is_named_as_such(self):
+        hit = {"domain": "acme.com", "created": None, "age_days": None}
+        post = {"company": "Acme", "company_site": "https://acme.com", "url": "https://acme-talent.xyz"}
+        res = scam_check.check([post], rules_for(), lookup=fake_lookup(lookalikes=[hit]))[0]
+        self.assertIn("the employer's own site acme.com", " ".join(res["flags"]))
+        other = {"company": "Acme", "company_site": "https://real.example", "url": "https://acme-talent.xyz"}
+        res = scam_check.check([other], rules_for(), lookup=fake_lookup(lookalikes=[hit]))[0]
+        self.assertNotIn("lookalike_domain", " ".join(res["flags"]))
+
     def flags(self, post, **fields):
         res = scam_check.check([post], rules_for(), lookup=fake_lookup(**fields))[0]
         return [f.split(":")[0] for f in res["flags"]], res

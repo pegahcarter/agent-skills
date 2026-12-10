@@ -103,7 +103,7 @@ Paths are relative to this folder.
 | `config.example.yaml` | Every placeholder the prompts use |
 | `scripts/ats_check.py` | Lists recent roles matching a role profile from public ATS boards |
 | `scripts/scam_check.py` | Scores postings 1 to 5 for scam risk from pay outside the role norm, reposts, no employer board posting, payment or personal data requests and, with `--lookup`, domain checks; the agent adds a web lookup rating |
-| `scripts/domain_check.py` | Checks a site's domain age and registrar (RDAP), DNS, whether the page loads, its HTTPS certificate and redirects |
+| `scripts/domain_check.py` | Checks a site's domain age and registrar (RDAP), DNS, whether the page loads, its HTTPS certificate and redirects, and older lookalike domains it may be copying |
 | `scripts/name_dedupe.py` | Finds which candidate names are already on the sheet |
 | `tests/` | Offline tests for the scripts |
 

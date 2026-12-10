@@ -6,18 +6,23 @@ Usage:
 
 Prints one JSON object per host. Fields: host, domain (registered domain),
 created, age_days, registrar, registrant_hidden, resolves, http_status,
-final_host, redirects_offsite, tls_ok, tls_error, cert_age_days, unchecked.
+final_host, redirects_offsite, tls_ok, tls_error, cert_age_days, lookalikes, unchecked.
+lookalikes lists existing domains the host may be copying (other TLDs, filler
+words such as "talent" or "hq" removed, one-letter typos, look-alike characters)
+that are older than it. Candidate guesses are not proof: read them.
 A check that could not run (network blocked, RDAP has no record) is listed in
 unchecked and leaves its fields null: it is neither a pass nor a fail.
 scam_check.py --lookup turns these results into flags. Standard library only.
 """
 import json
+import re
 import socket
 import ssl
 import sys
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
+from difflib import SequenceMatcher
 from urllib.parse import urlparse
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
@@ -74,7 +79,7 @@ def parse_rdap(data):
     return created, registrar, not registrant
 
 
-def fetch_rdap(domain, timeout=15):
+def fetch_rdap(domain, timeout=8):
     req = urllib.request.Request(f"https://rdap.org/domain/{domain}",
                                  headers={"User-Agent": UA, "Accept": "application/rdap+json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -115,8 +120,82 @@ def probe(host, url=None, timeout=15):
     return out
 
 
-def lookup(value, rdap=fetch_rdap, dns=resolve, http=probe, now=None):
-    """Run every check for one host or URL. The three network functions can be replaced."""
+# Words scammers add to or drop from a real company's domain.
+FILLER = ["talent", "hq", "careers", "career", "jobs", "job", "hiring", "recruit", "recruiting",
+          "apply", "app", "official", "team", "group", "work", "works", "join", "people", "hr", "inc"]
+TLDS = ["com", "org", "net", "io", "ai", "co", "xyz", "tech", "dev", "app", "finance", "network",
+        "foundation", "build", "world", "so"]
+HOMOGLYPHS = [("rn", "m"), ("vv", "w"), ("0", "o"), ("1", "l"), ("1", "i"), ("l", "i"), ("5", "s")]
+MAX_RESOLVED = 6
+
+
+def _name_key(name):
+    return re.sub(r"[^a-z0-9]+", "", (name or "").lower())
+
+
+def lookalike_candidates(domain, company=None, known=()):
+    """Domains the suspect may be copying, most likely first: the company's own name,
+    the label with filler words, hyphens or look-alike characters undone (under
+    every common TLD), and one-letter typos (same TLD only). Known domains within
+    edit distance come first. Never includes the suspect."""
+    label, _, tld = domain.partition(".")
+    strong = {label.replace("-", "")}
+    for w in FILLER:
+        for pat in (rf"^{w}-?", rf"-?{w}$"):
+            strong.add(re.sub(pat, "", label))
+        strong.add(label.replace(w, ""))
+    for x, y in HOMOGLYPHS:
+        strong.add(label.replace(x, y))
+    name = _name_key(company)
+    words = [_name_key(w) for w in re.split(r"\s+", (company or "").strip())]
+    names = {n for n in [name, words[0] if words else ""] if len(n) >= 3}
+    strong = {l.strip("-") for l in strong | names}
+    strong.discard(label)
+    weak = {label[:i] + label[i + 1:] for i in range(len(label))}
+    weak = {l.strip("-") for l in weak if len(l) >= 3} - strong - {label}
+    out = []
+    for k in known:
+        k = registered_domain(host_of(k))
+        if k != domain and SequenceMatcher(None, label, k.split(".")[0]).ratio() >= 0.8:
+            out.append(k)
+    for l in sorted(l for l in strong if len(l) >= 3):
+        out += [f"{l}.{t}" for t in [tld] + [t for t in TLDS if t != tld]]
+    for l in sorted(weak):
+        out.append(f"{l}.{tld}")
+    out += [f"{label}.{t}" for t in TLDS if t != tld]  # same name, other TLD
+    seen, keep = {domain}, []
+    for c in out:
+        if c not in seen:
+            seen.add(c)
+            keep.append(c)
+    return keep[:120]
+
+
+def find_lookalikes(domain, company=None, known=(), rdap=fetch_rdap, dns=resolve, now=None):
+    """Candidate original domains that exist, with their age. Each hit is
+    {domain, created, age_days}; a candidate with no RDAP record gets None for both."""
+    now = now or datetime.now(timezone.utc)
+    hits, rdap_down = [], False
+    for cand in lookalike_candidates(domain, company, known):
+        if len(hits) >= MAX_RESOLVED:
+            break
+        if not dns(cand):
+            continue
+        hit = {"domain": cand, "created": None, "age_days": None}
+        if not rdap_down:  # one RDAP failure skips the rest, so a blocked service costs one timeout
+            try:
+                created = parse_rdap(rdap(cand))[0]
+                if created:
+                    hit["created"], hit["age_days"] = created.date().isoformat(), (now - created).days
+            except (urllib.error.URLError, OSError, ValueError):
+                rdap_down = True
+        hits.append(hit)
+    return hits
+
+
+def lookup(value, rdap=fetch_rdap, dns=resolve, http=probe, now=None, company=None, known=()):
+    """Run every check for one host or URL, plus a search for the real domain it may be
+    copying (lookalikes). The network functions can be replaced."""
     host = host_of(value)
     url = value if "://" in value and urlparse(value).path.strip("/") else None
     domain = registered_domain(host)
@@ -124,7 +203,7 @@ def lookup(value, rdap=fetch_rdap, dns=resolve, http=probe, now=None):
     res = {"host": host, "domain": domain, "created": None, "age_days": None, "registrar": None,
            "registrant_hidden": None, "resolves": None, "http_status": None, "final_host": None,
            "redirects_offsite": None, "tls_ok": None, "tls_error": None, "cert_age_days": None,
-           "unchecked": []}
+           "lookalikes": [], "unchecked": []}
     try:
         created, registrar, hidden = parse_rdap(rdap(domain))
         res["registrar"], res["registrant_hidden"] = registrar, hidden
@@ -147,6 +226,9 @@ def lookup(value, rdap=fetch_rdap, dns=resolve, http=probe, now=None):
             res["unchecked"].append("http")
     else:
         res["unchecked"] += ["http", "tls"]
+    res["lookalikes"] = [h for h in find_lookalikes(domain, company, known, rdap, dns, now)
+                         if h["age_days"] is None or res["age_days"] is None
+                         or h["age_days"] > res["age_days"] + 180]
     return res
 
 

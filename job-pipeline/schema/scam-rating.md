@@ -40,7 +40,10 @@ Domain
   site that the real site never links to is very likely a clone. Compare
   download, wallet and application links with the official site's.
 - Lookalike names: the real company's name with a different top-level domain,
-  an added word such as "talent" or "hq", or a swapped letter.
+  an added word such as "talent" or "hq", or a swapped letter. `domain_check.py`
+  searches for these (`lookalikes` in its output) and lists older existing
+  domains. Open the match, and confirm it is the company's real site and that it
+  does not link to the suspect.
 - A third-party domain used for interviews or assessments is fine only when the
   company's own pages or the recruiter confirm it, and the domain is not new.
 

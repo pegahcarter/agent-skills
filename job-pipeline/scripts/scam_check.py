@@ -11,7 +11,8 @@ POSTINGS.json is a list of objects. Every field is optional except company:
     research_score (1-5, the agent's rating after looking the company up)
 
 With --lookup it also checks the url, apply_url and sender domains live (domain_check.py): age,
-DNS, HTTPS certificate, whether the page loads, and whether they match company_site.
+DNS, HTTPS certificate, whether the page loads, and whether they match company_site, and
+whether they resemble an older real domain (lookalike_domain).
 The script scores what it can see in the posting (signal_score). It cannot look
 a company up: the agent does that and passes its rating back as research_score,
 which then replaces signal_score. Prints one JSON object per posting: company,
@@ -42,7 +43,7 @@ DEFAULTS = {"max_factor": 1.5, "min_factor": 0.5, "max_duplicates": 3,
 WEIGHTS = {"known_scam": 4, "payment_request": 3, "domain_mismatch": 3,
            "not_on_employer_board": 2, "domain_young": 2, "domain_unresolved": 2,
            "tls_invalid": 2, "pay_outlier": 1, "near_duplicates": 1, "link_error": 1,
-           "redirects_offsite": 1}
+           "redirects_offsite": 1, "lookalike_domain": 3}
 PAYMENT_PATTERNS = [
     r"\b(pay|send|wire|deposit)\b[^.]{0,40}\b(fee|deposit|fees)\b",
     r"\b(purchase|buy)\b[^.]{0,30}\b(equipment|laptop|software|gift cards?)\b",
@@ -148,7 +149,7 @@ def domain_flags(p, rules, lookup):
         dom = domain_check.registered_domain(host)
         if own and dom != own and field != "url":
             flags.append(_flag("domain_mismatch", f"{field} {host} is not the employer's site ({own})"))
-        r = lookup(value)
+        r = lookup(value, company=p.get("company"), known=rules["domains"])
         if r["resolves"] is False:
             flags.append(_flag("domain_unresolved", f"{host} does not resolve"))
             continue
@@ -158,6 +159,15 @@ def domain_flags(p, rules, lookup):
             flags.append(_flag("tls_invalid", f"{host}: {r['tls_error']}"))
         if r["http_status"] is not None and r["http_status"] >= 400 and field != "sender":
             flags.append(_flag("link_error", f"{value} returned HTTP {r['http_status']}"))
+        for hit in r.get("lookalikes", []):
+            if own and domain_check.registered_domain(hit["domain"]) == own:
+                names = f"the employer's own site {own}"
+            elif own:
+                continue
+            else:
+                names = hit["domain"] + (f" (registered {hit['created']})" if hit["created"] else "")
+            flags.append(_flag("lookalike_domain", f"{dom} resembles {names}"))
+            break
         if r["redirects_offsite"]:
             flags.append(_flag("redirects_offsite", f"{host} redirects to {r['final_host']}"))
     return flags
@@ -239,11 +249,11 @@ def main(argv=None):
     postings = json.loads(Path(a.postings).read_text(encoding="utf-8"))
     cache = {}
 
-    def lookup(value):
+    def lookup(value, company=None, known=()):
         host = domain_check.host_of(value)
-        key = value if "://" in value and urlparse(value).path.strip("/") else host
+        key = (value if "://" in value and urlparse(value).path.strip("/") else host, company)
         if key not in cache:
-            cache[key] = domain_check.lookup(value)
+            cache[key] = domain_check.lookup(value, company=company, known=known)
         return cache[key]
 
     rules = load_rules(a.profile, a.known_company, a.known_domain)
