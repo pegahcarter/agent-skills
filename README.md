@@ -11,7 +11,7 @@ you bring your own config, sheets and files.
 
 | Skill | What it does |
 |---|---|
-| [job-pipeline](job-pipeline/) | Two scheduled agents that sync job-search email and refresh job and funding leads into one Google Sheet. |
+| [job-pipeline](job-pipeline/) | A role setup for any kind of job search, then two scheduled agents that sync job-search email and refresh job and funding leads into one Google Sheet. |
 | [trip-planner](trip-planner/) | Plans a multi-week road trip from one itinerary file, with trackers for hotels, restaurants and producers. |
 | [forge-attest](https://github.com/crossecute/forge-attest) | Builds Gnosis Safe transactions as Forge scripts and proves the queued transaction is their output. Lives in its own repo. |
 
