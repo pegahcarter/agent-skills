@@ -134,7 +134,7 @@ class ScamCheck(unittest.TestCase):
         self.assertEqual(scores([{"company": "A", "pay": "$1/hr"}], {"tiers": []}), [1])
 
     def test_no_company_is_flagged_by_default(self):
-        self.assertEqual(scores([{"company": "Rather Labs", "sender": "a@buildwithavail.xyz"}]), [1])
+        self.assertEqual(scores([{"company": "Acme Labs", "sender": "a@acme.example"}]), [1])
 
     def test_user_scam_list_flags_company_and_domains(self):
         prof = {"scam_filter": {"known_companies": ["Shady Co"], "known_domains": ["shady.example"]}}
