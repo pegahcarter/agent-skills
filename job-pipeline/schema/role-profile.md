@@ -61,6 +61,12 @@ Two steps produce the rating.
 | `known_scam` | the company name, or a domain in its url, sender or text, is in the profile's `known_companies` or `known_domains` | 4 |
 | `payment_request` | the title or text asks for a fee, equipment purchase, check deposit, bank or ID details, or chat-app-only contact | 3 |
 | `not_on_employer_board` | the agent set `on_employer_board` to `false` after checking | 2 |
+| `domain_mismatch` | with `--lookup`, the apply link or sender domain is not the employer's own site (`company_site`) and not an applicant tracking host | 3 |
+| `domain_young` | with `--lookup`, a posting, apply or sender domain was registered less than `young_domain_days` ago | 2 |
+| `domain_unresolved` | with `--lookup`, the domain has no DNS record | 2 |
+| `tls_invalid` | with `--lookup`, the HTTPS certificate fails verification | 2 |
+| `link_error` | with `--lookup`, the posting or apply link returns an HTTP error | 1 |
+| `redirects_offsite` | with `--lookup`, the site redirects to a different domain | 1 |
 | `pay_outlier` | stated pay, converted to the `pay.unit`, is above `pay.max * max_factor` or below `pay.min * min_factor` | 1 |
 | `near_duplicates` | `max_duplicates` or more postings from one employer have near-identical titles | 1 |
 
@@ -73,7 +79,7 @@ re-checked. Put a company or domain in the profile's `known_companies` or
 `known_domains` to flag it on every run.
 
 `scam_filter` keys, with defaults: `max_factor` 1.5, `min_factor` 0.5,
-`max_duplicates` 3, `similarity` 0.85 (titles also match when one contains the
+`max_duplicates` 3, `young_domain_days` 365, `similarity` 0.85 (titles also match when one contains the
 other), `disabled` (check names to turn off), `known_companies`,
 `known_domains` and `extra_payment_patterns` (regexes).
 

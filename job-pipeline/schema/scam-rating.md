@@ -6,8 +6,13 @@ signals that the posting itself shows; this page covers the lookup and the
 rubric. The agent's rating goes back to the script as `research_score`.
 
 The checks come from manual legitimacy reviews of companies, recruiter emails
-and links. Run as many as the free sources allow, and say which you could not
-run. A check you could not run is neither a pass nor a fail.
+and links. `scripts/scam_check.py --lookup` (using `scripts/domain_check.py`) runs the
+domain checks below for the posting's, apply link's and sender's domains: age
+and registrar from RDAP, DNS, whether the page loads, the HTTPS certificate,
+redirects to another domain, and a match with the employer's own site. An
+applicant tracking host (Greenhouse, Ashby, Lever and similar) is skipped. The
+other checks are the agent's. Run as many as the free sources allow, and say
+which you could not run. A check you could not run is neither a pass nor a fail.
 
 ## Lookup checks
 
@@ -25,7 +30,9 @@ Identity and team
   show, and what real coverage says the company does.
 
 Domain
-- Domain registration date and registrar from RDAP or WHOIS. A domain much
+- Domain registration date and registrar from RDAP or WHOIS (`domain_check.py`
+  does this; if RDAP is unreachable it lists the check as unchecked, so use
+  another lookup site). A domain much
   younger than the company, or one that changed use (check an archive snapshot),
   is a flag. A hidden registrant alone is not.
 - Cross-links with the official site. A real company's site links to its

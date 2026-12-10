@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import ats_check  # noqa: E402
 import name_dedupe  # noqa: E402
+import domain_check  # noqa: E402
 import scam_check  # noqa: E402
 
 UTC = timezone.utc
@@ -229,6 +230,98 @@ class ScamCheck(unittest.TestCase):
                 self.assertEqual(scam_check.main([str(path)]), 0)
         self.assertEqual([json.loads(l)["verdict"] for l in buf.getvalue().splitlines()],
                          ["reject", "ok"])
+
+
+NOW = datetime(2026, 12, 10, tzinfo=UTC)
+
+
+def fake_lookup(**fields):
+    """A domain_check.lookup stand-in returning a clean result updated with fields."""
+    base = {"host": "", "domain": "", "created": "2015-01-01", "age_days": 4000, "registrar": "R",
+            "registrant_hidden": True, "resolves": True, "http_status": 200, "final_host": None,
+            "redirects_offsite": False, "tls_ok": True, "tls_error": None, "cert_age_days": 30,
+            "unchecked": []}
+    return lambda value: {**base, **fields}
+
+
+class DomainCheck(unittest.TestCase):
+    RDAP = {"events": [{"eventAction": "registration", "eventDate": "2026-11-10T00:00:00Z"}],
+            "entities": [{"roles": ["registrar"], "vcardArray": ["vcard", [["fn", {}, "text", "Namecheap"]]]},
+                         {"roles": ["registrant"], "vcardArray": ["vcard", [["fn", {}, "text", "REDACTED FOR PRIVACY"]]]}]}
+
+    def test_host_and_registered_domain(self):
+        self.assertEqual(domain_check.host_of("https://Jobs.Example.co.uk/a?b=1"), "jobs.example.co.uk")
+        self.assertEqual(domain_check.host_of("Ann <ann@mail.acme.io>".split("<")[1].strip(">")), "mail.acme.io")
+        self.assertEqual(domain_check.registered_domain("jobs.example.co.uk"), "example.co.uk")
+        self.assertEqual(domain_check.registered_domain("careers.acme.io"), "acme.io")
+        self.assertTrue(domain_check.is_ats("boards.greenhouse.io"))
+
+    def test_parse_rdap(self):
+        created, registrar, hidden = domain_check.parse_rdap(self.RDAP)
+        self.assertEqual((created.date().isoformat(), registrar, hidden), ("2026-11-10", "Namecheap", True))
+
+    def test_lookup_combines_checks(self):
+        res = domain_check.lookup(
+            "https://www.acme-careers.example/jobs/1", rdap=lambda d: self.RDAP, dns=lambda h: True,
+            http=lambda h, u=None: {"http_status": 200, "final_host": "other.example", "tls_error": None,
+                                    "cert_start": datetime(2026, 12, 1, tzinfo=UTC)}, now=NOW)
+        self.assertEqual((res["domain"], res["age_days"], res["registrar"]),
+                         ("acme-careers.example", 30, "Namecheap"))
+        self.assertEqual((res["redirects_offsite"], res["tls_ok"], res["cert_age_days"]), (True, True, 9))
+
+    def test_unresolved_host_and_rdap_failure_are_unchecked_not_failed(self):
+        def no_rdap(d):
+            raise OSError("blocked")
+        res = domain_check.lookup("gone.example", rdap=no_rdap, dns=lambda h: False, now=NOW)
+        self.assertIs(res["resolves"], False)
+        self.assertIsNone(res["age_days"])
+        self.assertEqual(res["unchecked"], ["domain age", "registrar", "http", "tls"])
+
+
+class ScamLookup(unittest.TestCase):
+    def flags(self, post, **fields):
+        res = scam_check.check([post], rules_for(), lookup=fake_lookup(**fields))[0]
+        return [f.split(":")[0] for f in res["flags"]], res
+
+    def test_clean_domain_adds_nothing(self):
+        self.assertEqual(self.flags({"company": "A", "url": "https://acme.example/jobs/1"})[0], [])
+
+    def test_young_unresolved_tls_and_error_flags(self):
+        self.assertEqual(self.flags({"company": "A", "url": "https://x.example"}, age_days=22)[0], ["domain_young"])
+        self.assertEqual(self.flags({"company": "A", "url": "https://x.example"}, resolves=False)[0],
+                         ["domain_unresolved"])
+        self.assertEqual(self.flags({"company": "A", "url": "https://x.example"},
+                                    tls_ok=False, tls_error="bad cert")[0], ["tls_invalid"])
+        self.assertEqual(self.flags({"company": "A", "url": "https://x.example/job"}, http_status=404)[0],
+                         ["link_error"])
+        self.assertEqual(self.flags({"company": "A", "url": "https://x.example"},
+                                    redirects_offsite=True, final_host="y.example")[0], ["redirects_offsite"])
+
+    def test_unchecked_age_adds_no_flag(self):
+        self.assertEqual(self.flags({"company": "A", "url": "https://x.example"}, age_days=None)[0], [])
+
+    def test_young_apply_domain_plus_mismatch_rejects(self):
+        post = {"company": "A", "company_site": "https://acme.example",
+                "apply_url": "https://acme-jobs.example/apply", "sender": "hr@acme-jobs.example"}
+        names, res = self.flags(post, age_days=20)
+        self.assertEqual(names.count("domain_mismatch"), 1)  # same host is checked once
+        self.assertEqual((res["signal_score"], res["verdict"]), (5, "reject"))
+
+    def test_ats_hosts_are_skipped_and_do_not_mismatch(self):
+        post = {"company": "A", "company_site": "https://acme.example",
+                "apply_url": "https://boards.greenhouse.io/acme/jobs/1"}
+        self.assertEqual(self.flags(post, age_days=3, resolves=False)[0], [])
+
+    def test_no_lookup_means_no_domain_flags(self):
+        post = {"company": "A", "url": "https://x.example", "company_site": "https://acme.example",
+                "apply_url": "https://elsewhere.example"}
+        self.assertEqual(scores([post]), [1])
+
+    def test_young_threshold_from_profile(self):
+        res = scam_check.check([{"company": "A", "url": "https://x.example"}],
+                               rules_for({"scam_filter": {"young_domain_days": 10}}),
+                               lookup=fake_lookup(age_days=22))[0]
+        self.assertEqual(res["flags"], [])
 
 
 class NameDedupe(unittest.TestCase):

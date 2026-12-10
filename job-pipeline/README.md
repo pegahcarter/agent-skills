@@ -11,7 +11,7 @@ sheet, both record what they checked and when, and both stop and tell you when
 something they depend on is down.
 
 This skill holds the prompts, the sheet layout, a reference catalog of free
-sources with their quirks, and three small scripts the agents call from a shell. It contains no
+sources with their quirks, and four small scripts the agents call from a shell. It contains no
 data. You bring your own sheet, email account and search criteria.
 
 It was built with Claude scheduled tasks and Claude's Gmail, Google Sheets and
@@ -102,7 +102,8 @@ Paths are relative to this folder.
 | `sources/catalog.md` | Reference list of free sources, endpoints, limits, quirks and which roles each fits |
 | `config.example.yaml` | Every placeholder the prompts use |
 | `scripts/ats_check.py` | Lists recent roles matching a role profile from public ATS boards |
-| `scripts/scam_check.py` | Scores postings 1 to 5 for scam risk from pay outside the role norm, reposts, no employer board posting and payment or personal data requests; the agent adds a web lookup rating |
+| `scripts/scam_check.py` | Scores postings 1 to 5 for scam risk from pay outside the role norm, reposts, no employer board posting, payment or personal data requests and, with `--lookup`, domain checks; the agent adds a web lookup rating |
+| `scripts/domain_check.py` | Checks a site's domain age and registrar (RDAP), DNS, whether the page loads, its HTTPS certificate and redirects |
 | `scripts/name_dedupe.py` | Finds which candidate names are already on the sheet |
 | `tests/` | Offline tests for the scripts |
 
@@ -144,8 +145,11 @@ python3 scripts/ats_check.py --since 2026-10-01 --profile role_profile.json \
   ashby:examplecorp greenhouse:example lever:example
 
 # Score postings for scam risk (see the script's docstring); add earlier findings
-python3 scripts/scam_check.py --profile role_profile.json \
+python3 scripts/scam_check.py --lookup --profile role_profile.json \
   --known-company "Old Scam Inc" --known-domain lookalike.example postings.json
+
+# Domain age, DNS, page and certificate for one site
+python3 scripts/domain_check.py https://example.com
 
 # Which of these names are already on any tab (export tabs to CSV first)
 python3 scripts/name_dedupe.py --candidates new.txt exports/*.csv

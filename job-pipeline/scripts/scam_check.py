@@ -6,9 +6,12 @@ Usage:
 
 POSTINGS.json is a list of objects. Every field is optional except company:
     company, title, pay (free text such as "$45/hr"), url, sender (email address),
-    description, on_employer_board (true, false or null when not checked),
+    description, apply_url, company_site (the employer's own site, from its board or search),
+    on_employer_board (true, false or null when not checked),
     research_score (1-5, the agent's rating after looking the company up)
 
+With --lookup it also checks the url, apply_url and sender domains live (domain_check.py): age,
+DNS, HTTPS certificate, whether the page loads, and whether they match company_site.
 The script scores what it can see in the posting (signal_score). It cannot look
 a company up: the agent does that and passes its rating back as research_score,
 which then replaces signal_score. Prints one JSON object per posting: company,
@@ -24,18 +27,22 @@ import sys
 from collections import defaultdict
 from difflib import SequenceMatcher
 from pathlib import Path
+from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import domain_check  # noqa: E402
 from name_dedupe import normalize  # noqa: E402
 
 HOURS_PER_YEAR = 2080
 PER_YEAR = {"hour": HOURS_PER_YEAR, "day": 260, "week": 52, "month": 12, "year": 1}
 DEFAULTS = {"max_factor": 1.5, "min_factor": 0.5, "max_duplicates": 3,
-            "similarity": 0.85, "disabled": [], "extra_payment_patterns": [],
+            "similarity": 0.85, "young_domain_days": 365, "disabled": [], "extra_payment_patterns": [],
             "known_companies": [], "known_domains": []}
 # Points added to a base score of 1 by each flag.
-WEIGHTS = {"known_scam": 4, "payment_request": 3, "not_on_employer_board": 2,
-           "pay_outlier": 1, "near_duplicates": 1}
+WEIGHTS = {"known_scam": 4, "payment_request": 3, "domain_mismatch": 3,
+           "not_on_employer_board": 2, "domain_young": 2, "domain_unresolved": 2,
+           "tls_invalid": 2, "pay_outlier": 1, "near_duplicates": 1, "link_error": 1,
+           "redirects_offsite": 1}
 PAYMENT_PATTERNS = [
     r"\b(pay|send|wire|deposit)\b[^.]{0,40}\b(fee|deposit|fees)\b",
     r"\b(purchase|buy)\b[^.]{0,30}\b(equipment|laptop|software|gift cards?)\b",
@@ -98,7 +105,7 @@ def _flag(code, detail):
     return {"code": code, "detail": detail}
 
 
-def check_one(p, rules):
+def check_one(p, rules, lookup=None):
     """Flags for one posting."""
     off, flags = set(rules["cfg"]["disabled"]), []
     if "known_scam" not in off:
@@ -109,6 +116,8 @@ def check_one(p, rules):
             for d in rules["domains"]:
                 if h == d or h.endswith("." + d):
                     flags.append(_flag("known_scam", f"{h} is on the user's scam domain list"))
+    if lookup:
+        flags += [f for f in domain_flags(p, rules, lookup) if f["code"] not in off]
     if "pay_outlier" not in off:
         f = pay_flag(p.get("pay"), rules)
         if f:
@@ -119,6 +128,38 @@ def check_one(p, rules):
         m = rules["payment_re"].search(" ".join(str(p.get(k) or "") for k in ("title", "description")))
         if m:
             flags.append(_flag("payment_request", f"asks for money or personal data: {m.group(0)!r}"))
+    return flags
+
+
+def domain_flags(p, rules, lookup):
+    """Flags from live domain checks of the posting's url, apply_url and sender, and
+    from comparing them with the employer's own site (company_site). A check that
+    could not run adds no flag."""
+    flags, own = [], domain_check.registered_domain(domain_check.host_of(p.get("company_site")))
+    seen = set()
+    for field in ("url", "apply_url", "sender"):
+        value = p.get(field)
+        host = domain_check.host_of(value)
+        if not host or host in seen:
+            continue
+        seen.add(host)
+        if domain_check.is_ats(host):
+            continue
+        dom = domain_check.registered_domain(host)
+        if own and dom != own and field != "url":
+            flags.append(_flag("domain_mismatch", f"{field} {host} is not the employer's site ({own})"))
+        r = lookup(value)
+        if r["resolves"] is False:
+            flags.append(_flag("domain_unresolved", f"{host} does not resolve"))
+            continue
+        if r["age_days"] is not None and r["age_days"] < rules["cfg"]["young_domain_days"]:
+            flags.append(_flag("domain_young", f"{dom} registered {r['created']} ({r['age_days']} days ago)"))
+        if r["tls_ok"] is False:
+            flags.append(_flag("tls_invalid", f"{host}: {r['tls_error']}"))
+        if r["http_status"] is not None and r["http_status"] >= 400 and field != "sender":
+            flags.append(_flag("link_error", f"{value} returned HTTP {r['http_status']}"))
+        if r["redirects_offsite"]:
+            flags.append(_flag("redirects_offsite", f"{host} redirects to {r['final_host']}"))
     return flags
 
 
@@ -164,12 +205,14 @@ def near_duplicates(postings, rules):
     return hits
 
 
-def check(postings, rules):
-    """Return a result dict per posting, in input order."""
+def check(postings, rules, lookup=None):
+    """Return a result dict per posting, in input order. lookup is a function
+    from a url, host or email to domain_check.lookup's result; None skips the
+    live domain checks."""
     dupes = {} if "near_duplicates" in rules["cfg"]["disabled"] else near_duplicates(postings, rules)
     out = []
     for i, p in enumerate(postings):
-        flags = check_one(p, rules)
+        flags = check_one(p, rules, lookup)
         if i in dupes:
             flags.append(_flag("near_duplicates", f"{dupes[i]} near-identical postings from this employer"))
         signal = min(5, 1 + sum(WEIGHTS[f["code"]] for f in flags))
@@ -186,13 +229,25 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("postings", help="JSON file: a list of postings")
     ap.add_argument("--profile", help="role profile JSON with pay and scam_filter (optional)")
+    ap.add_argument("--lookup", action="store_true",
+                    help="check each posting's url, apply_url and sender domain live (RDAP, DNS, HTTP, TLS)")
     ap.add_argument("--known-company", action="append", default=[], metavar="NAME",
                     help="company previously found to be a scam (repeatable)")
     ap.add_argument("--known-domain", action="append", default=[], metavar="DOMAIN",
                     help="domain previously found to be a scam (repeatable)")
     a = ap.parse_args(argv)
     postings = json.loads(Path(a.postings).read_text(encoding="utf-8"))
-    results = check(postings, load_rules(a.profile, a.known_company, a.known_domain))
+    cache = {}
+
+    def lookup(value):
+        host = domain_check.host_of(value)
+        key = value if "://" in value and urlparse(value).path.strip("/") else host
+        if key not in cache:
+            cache[key] = domain_check.lookup(value)
+        return cache[key]
+
+    rules = load_rules(a.profile, a.known_company, a.known_domain)
+    results = check(postings, rules, lookup if a.lookup else None)
     for r in results:
         print(json.dumps(r))
     return 0

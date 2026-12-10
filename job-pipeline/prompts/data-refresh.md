@@ -82,11 +82,16 @@ rely on a remembered list of scam names: look each company up now.
    domains marked as scams, and the patterns noted (for example a recruiter
    writing from a lookalike of a real company's domain).
 2. Write the candidate postings to a scratch JSON file (company, title, pay
-   text, url, description, and on_employer_board true or false once you have
-   checked the employer's board) and run
-   `scripts/scam_check.py --profile {{PROFILE_PATH}}` on it, adding
+   text, url, apply_url, description, company_site (the employer's own site,
+   taken from its board or a search, not from the posting), and
+   on_employer_board true or false once you have checked the employer's
+   board) and run
+   `scripts/scam_check.py --lookup --profile {{PROFILE_PATH}}` on it, adding
    `--known-company NAME` and `--known-domain DOMAIN` for each earlier finding.
-   This gives a signal_score from the posting itself.
+   This gives a signal_score from the posting and from live domain checks of
+   its links (age, DNS, certificate, redirects, match with the employer's
+   site). If a result shows RDAP unreachable (`domain_check.py` lists it as
+   unchecked), look the domain age up another way.
 3. Look up each company with the checks in `schema/scam-rating.md`: identity
    and team, domain registration and cross-links with the official site, the
    role on the employer's own board, what the application asks for, the
