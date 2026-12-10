@@ -135,5 +135,5 @@ sign-in), Axios Pro Rata (would not load). Recheck occasionally.
 
 ZipRecruiter and Indeed: their terms are reported to forbid scraping, Indeed's
 old public search API is retired, and what remains is partner-approved or
-paid. Read from secondary sources only (October 2026 checks of their own pages
-failed), so confirm against each site's terms before reconsidering.
+paid. Read from secondary sources only (December 2026; ZipRecruiter's own terms
+page returned a 403), so confirm against each site's terms before reconsidering.
