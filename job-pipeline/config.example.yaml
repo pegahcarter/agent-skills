@@ -27,7 +27,7 @@ catalog: "catalog.md"          # sources chosen for these roles
 
 scope:
   target_roles: >-
-    smart contract, protocol, backend, full-stack, AI and ML engineering
+    one line naming the role(s), from role setup
   target_levels: "senior, staff, principal, or no level"
   allowed_locations: "remote with US eligibility, or US"
   excluded_regions: "regions outside your working hours"

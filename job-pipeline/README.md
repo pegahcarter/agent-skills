@@ -23,8 +23,8 @@ depend on one vendor.
 Role setup runs first. It produces `role_profile.json` (three tiers of title
 terms, exclusions, search queries) and a `catalog.md` of sources that suit those
 roles. The ATS script and the data agent read them, so a search for data entry
-roles never inherits engineering patterns or crypto sources. The engineering
-profile in `profiles/engineering.json` is the default.
+roles never inherits engineering patterns or crypto sources. There is no
+default profile: the ATS script will not run without one.
 
 ```
                  Monday 04:37 (your time zone)
@@ -98,7 +98,6 @@ Paths are relative to this folder.
 | `prompts/data-refresh.md` | Prompt for the data agent |
 | `schema/sheet.md` | Tabs, columns and the row 1 provenance format |
 | `schema/role-profile.md` | Format of the role profile |
-| `profiles/engineering.json` | Default role profile and worked example |
 | `sources/catalog.md` | Reference list of free sources, endpoints, limits, quirks and which roles each fits |
 | `config.example.yaml` | Every placeholder the prompts use |
 | `scripts/ats_check.py` | Lists recent roles matching a role profile from public ATS boards |
@@ -120,7 +119,8 @@ the [repo README](../README.md#install).
 1. Run `prompts/role-setup.md`. Answer its questions about the role(s) you
    want and how a first, second and third degree fit differs. It writes
    `role_profile.json` and `catalog.md` beside your config and fills the scope
-   in `config.yaml`. Skip this only if the engineering default suits you.
+   in `config.yaml`. Do this before the first run; nothing else works without
+   a profile.
 2. Make a Google Sheet with the tabs in `schema/sheet.md`. Put a one-paragraph
    description in row 1 of each tab and the column headers in row 2.
 3. Copy `config.example.yaml` to `config.yaml` (the repo's root `.gitignore` ignores it) and fill
@@ -139,7 +139,6 @@ the [repo README](../README.md#install).
 
 ```bash
 # Recent roles matching your profile on public boards, newest first
-# (omit --profile for the engineering default)
 python3 scripts/ats_check.py --since 2026-10-01 --profile role_profile.json \
   ashby:examplecorp greenhouse:example lever:example
 

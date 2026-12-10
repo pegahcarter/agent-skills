@@ -4,7 +4,8 @@
 (`prompts/role-setup.md`) writes it. Everything role-specific comes from it:
 the title patterns in `scripts/ats_check.py`, the scope and tier text in the
 data refresh prompt, and the choice of sources in the user's `catalog.md`.
-`profiles/engineering.json` is the default and a worked example.
+There is no default profile: `scripts/ats_check.py` needs `--profile` (or an
+explicit `--pattern`).
 
 ```json
 {
