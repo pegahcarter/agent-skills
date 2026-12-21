@@ -71,7 +71,8 @@ Do role setup before setting up the data refresh task. There is no default role.
 config already holds a scope.
 
 When setting up the scheduled tasks, fill every `{{PLACEHOLDER}}` in the
-prompt from `config.yaml`. A scheduled task does not run from this folder, so
+prompt from `config.yaml`. Set each task's time and frequency from `schedules`;
+if the user has not said what they want, ask. A scheduled task does not run from this folder, so
 write script and file paths in the task text as absolute paths into this
 folder. Put API keys only in the task text, in the KEYS block. Never write a
 key to a file, the sheet, a report or the repo.

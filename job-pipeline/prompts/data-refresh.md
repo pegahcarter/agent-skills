@@ -15,9 +15,9 @@ endpoints and quirks for each.
 
 ---
 
-Weekly free-data refresh for {{OWNER_NAME}}'s job search. It may also be run by
-hand several times a week, so always use the recorded pull dates and skip
-anything already on a tab. The data goes into the Google Sheet "{{SHEET_NAME}}"
+Scheduled free-data refresh ({{DATA_REFRESH_SCHEDULE}}) for {{OWNER_NAME}}'s job
+search. It may also be run by hand between scheduled runs, so always use the
+recorded pull dates and skip anything already on a tab. The data goes into the Google Sheet "{{SHEET_NAME}}"
 (spreadsheet id {{SHEET_ID}}). The sheet is the only source of truth. Do not
 create files, snapshots or spreadsheet copies (temporary scratch files for API
 calls are fine).

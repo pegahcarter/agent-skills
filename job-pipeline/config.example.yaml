@@ -3,7 +3,16 @@
 
 owner_name: "Your Name"
 timezone: "America/Los_Angeles"
-schedule: "37 4 * * 1"        # off the hour, so runs are not delayed by traffic
+
+# When each agent runs, in the time zone above. Role setup asks for both.
+# An off-the-hour time (04:37, not 05:00) avoids the busiest scheduler slots.
+schedules:
+  email_sync:
+    frequency: "every Monday"  # or "every day", "Mondays and Thursdays", ...
+    time: "04:37"
+  data_refresh:
+    frequency: "every Monday"
+    time: "04:37"
 
 sheet:
   name: "Job search"
@@ -18,7 +27,7 @@ sheet:
     dead_ends: 0
 
 email:
-  lookback_days: 8             # a little over the schedule interval
+  lookback_days: 8             # longest gap between email runs, plus one day
 
 # Role setup (prompts/role-setup.md) writes the two files below and fills
 # the role-dependent fields under scope. Keep both beside this file.

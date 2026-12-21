@@ -5,8 +5,8 @@ connector's read and search tools and the sheet connector.
 
 ---
 
-Weekly email sync of {{OWNER_NAME}}'s job search into the Google Sheet
-"{{SHEET_NAME}}" (spreadsheet id {{SHEET_ID}}). The sheet is the only source of
+Scheduled email sync ({{EMAIL_SYNC_SCHEDULE}}) of {{OWNER_NAME}}'s job search
+into the Google Sheet "{{SHEET_NAME}}" (spreadsheet id {{SHEET_ID}}). The sheet is the only source of
 truth. Read and write it with the Google Sheets connector. Do not create files,
 JSON snapshots or spreadsheet copies (temporary scratch files are fine).
 
@@ -21,8 +21,10 @@ Active rows at the top, then a row reading "Closed", then closed rows.
 
 Steps
 1. Read the Pipeline, Recruiters and Shortlist tabs in full.
-2. Search email for the last {{LOOKBACK_DAYS}} days: application confirmations,
-   interview invites and confirmations, rejections, offers, and recruiter mail.
+2. Search email for the last {{LOOKBACK_DAYS}} days, or since the "last
+   updated" date in Pipeline row 1 if that is further back (a run was missed):
+   application confirmations, interview invites and confirmations,
+   rejections, offers, and recruiter mail.
    Also search Sent mail, because {{OWNER_NAME}} emails some companies and
    recruiters directly. Open full threads before concluding anyone did not
    reply; search results may show only part of a thread.
