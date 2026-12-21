@@ -33,6 +33,17 @@ cannot find it.
 Both agents report in one short message: what changed, what is due, what needs a
 decision. The sheet layout is in `schema/sheet.md`.
 
+## MCP connectors
+
+| Used by | Connectors |
+|---|---|
+| Email sync | Gmail (search and read tools only), Google Sheets |
+| Data refresh | Google Sheets, and any of the job connectors: Indeed, Dice, ZipRecruiter, Jobs by Workable, Snagajob |
+
+The job connectors are optional. Allowed tools and quirks for each are under
+"Job board MCP connectors" in `sources/catalog.md`. Check which ones the user
+has connected before naming them in a task.
+
 ## Rules
 
 1. The sheet is the only record. Read it before writing, match rows by

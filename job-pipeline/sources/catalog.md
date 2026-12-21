@@ -31,6 +31,23 @@ description text or the company's own careers page footer. Some companies run
 two boards, and many use none of the above (BambooHR, Workday, Rippling, a
 custom page).
 
+## Job board MCP connectors
+
+Connectors add job search tools to the agent directly, with no API key in the
+task. Give the data agent only the tools listed here. Every result is a lead to
+verify on the employer's board. Observed December 2026.
+
+| Connector | Tools to allow | Quirks | Fits |
+|---|---|---|---|
+| Indeed | `search_jobs`, `get_job_details`, `get_company_data` | Search needs keywords, location and country. No date filter, so drop rows older than the last pull. A "remote" search also returns rows with a city as location. | any role |
+| Dice | `search_jobs`, `get_job_details`, `get_company` | Filter with `posted_date` (1, 3 or 7 days), `workplace_types` and `employer_types`. Sorting by `datePosted` loosens keyword relevance. Detail tools take `guid`, not `id`. | software and IT roles |
+| ZipRecruiter | `search_jobs` | US and Canada only. Age filter is `max_posted_minutes_ago` (at least 1440). Links are redirects that change between searches, so never dedupe by URL. | any role |
+| Jobs by Workable | `search_jobs`, `get_job`, `get_company`, `get_job_locations` | Only jobs on Workable. A page of results can exceed 150,000 characters, so narrow with `day_range`, `workplace` and `location`. | any role |
+| Snagajob | `search_jobs`, `get_job_details` | Location is required. Filters by hourly pay and shift. | hourly and local work only |
+
+Do not allow tools that apply, withdraw, upload or read a resume, connect an
+account, or read or change a job site profile.
+
 ## Job aggregators
 
 **web3.career Jobs API** (free token). `https://web3.career/api/v1?token=TOKEN&tag=TAG&remote=true&limit=100&show_description=false`.

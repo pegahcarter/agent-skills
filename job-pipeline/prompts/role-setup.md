@@ -68,6 +68,9 @@ In `config.yaml`, set from the profile and the answers:
   and `scope.excluded_company_types` from the answers
 - `timezone` and `schedules` from answer 8, and `email.lookback_days` as the
   longest gap between email runs in days, plus one
+- `sources.mcp_connectors`: the job MCP connectors the user has connected that
+  fit these roles (see "Job board MCP connectors" in `sources/catalog.md`), or
+  "none"
 - `profile` and `catalog`: the paths to the two files from this step
 
 The ATS script needs nothing else: `ats_check.py --profile` uses the same file,
@@ -100,7 +103,7 @@ the new roles and confirm it prints plausible matches.
 
 STEP 5: REPORT
 Send one short message: the roles and three tiers as written, the exclusions,
-the time and frequency of each run,
+the time and frequency of each run, the MCP connectors to use,
 the sources kept and dropped, where the three files are, and every default you
 chose. Say what the user still has to do (fill the sheet id, add keys, create
 the scheduled tasks).

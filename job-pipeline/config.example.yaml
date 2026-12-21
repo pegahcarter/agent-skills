@@ -51,6 +51,7 @@ scope:
 
 sources:
   a_url: "https://web3.career/api/v1?token=TOKEN&tag=TAG&remote=true&limit=100"
+  mcp_connectors: "Indeed, Dice, ZipRecruiter, Jobs by Workable"  # or "none"
   not_used: "list sources you tried and why you dropped them"
 
 extra_rules: ""
