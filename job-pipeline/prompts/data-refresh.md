@@ -4,8 +4,9 @@ Run `prompts/role-setup.md` first. It writes the role profile and the user's
 catalog, fills the scope fields in `config.yaml`, and rewrites the SOURCES list
 below for the chosen roles. Then fill every `{{PLACEHOLDER}}` from
 `config.yaml`. Give this task the sheet
-connector, a shell, web fetch and browser access. Put API keys in the task
-text only, in the KEYS block at the end, never in this repo.
+connector, a shell, web fetch, browser access and the search tools of the job
+MCP connectors you use (see the connector entry under SOURCES). Put API keys
+in the task text only, in the KEYS block at the end, never in this repo.
 
 Sources are lettered so the prompt can say where each one's pull date lives.
 The list below is a template written for a crypto and engineering search. Role
@@ -15,9 +16,9 @@ endpoints and quirks for each.
 
 ---
 
-Weekly free-data refresh for {{OWNER_NAME}}'s job search. It may also be run by
-hand several times a week, so always use the recorded pull dates and skip
-anything already on a tab. The data goes into the Google Sheet "{{SHEET_NAME}}"
+Scheduled free-data refresh ({{DATA_REFRESH_SCHEDULE}}) for {{OWNER_NAME}}'s job
+search. It may also be run by hand between scheduled runs, so always use the
+recorded pull dates and skip anything already on a tab. The data goes into the Google Sheet "{{SHEET_NAME}}"
 (spreadsheet id {{SHEET_ID}}). The sheet is the only source of truth. Do not
 create files, snapshots or spreadsheet copies (temporary scratch files for API
 calls are fine).
@@ -140,6 +141,12 @@ h) VC portfolio job boards (some by API, some only in the browser). Read the
    searches.
 i) Non-industry funding news pages (public articles). Keep rounds that meet
    {{RAISE_FILTER}}.
+j) Job board MCP connectors: {{MCP_CONNECTORS}} (skip if "none"). Search each
+   with the profile's queries, limited to postings since its last pull. Use only
+   search and job or company detail tools. Never apply, withdraw, upload a
+   resume, connect an account, or read or change the user's job site profile.
+   Results are leads: verify at the source. Record one pull date per connector.
+   If a connector is unavailable, report it and leave its date unchanged.
 Not used, with reasons: {{SOURCES_NOT_USED}}.
 
 RULES

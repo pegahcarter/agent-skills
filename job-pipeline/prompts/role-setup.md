@@ -26,6 +26,11 @@ from the sheet, the config or an earlier search.
 6. Which locations, time zones and levels are allowed?
 7. What does this role normally pay, and per what (hour, month or year)? Give
    a low and a high. Pay far outside this range is treated as a scam signal.
+8. When and how often should each agent run? Give a frequency and a local time
+   for the email sync (checks your mail and follow-up dates) and for the data
+   refresh (finds new openings; the longer and costlier run). If you have no
+   preference: both every Monday at 04:37. Scheduled runs use model usage, so
+   more frequent runs cost more.
 
 If an answer is vague ("anything remote"), propose a concrete reading and ask
 the user to confirm it. A user with one role type still gets three degrees:
@@ -61,6 +66,11 @@ In `config.yaml`, set from the profile and the answers:
 - `scope.tier_rules` from each tier's `fit`, tier number and `describe`
 - `scope.target_levels`, `scope.allowed_locations`, `scope.excluded_regions`
   and `scope.excluded_company_types` from the answers
+- `timezone` and `schedules` from answer 8, and `email.lookback_days` as the
+  longest gap between email runs in days, plus one
+- `sources.mcp_connectors`: the job MCP connectors the user has connected that
+  fit these roles (see "Job board MCP connectors" in `sources/catalog.md`), or
+  "none"
 - `profile` and `catalog`: the paths to the two files from this step
 
 The ATS script needs nothing else: `ats_check.py --profile` uses the same file,
@@ -93,6 +103,7 @@ the new roles and confirm it prints plausible matches.
 
 STEP 5: REPORT
 Send one short message: the roles and three tiers as written, the exclusions,
+the time and frequency of each run, the MCP connectors to use,
 the sources kept and dropped, where the three files are, and every default you
 chose. Say what the user still has to do (fill the sheet id, add keys, create
 the scheduled tasks).

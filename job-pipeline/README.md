@@ -2,21 +2,50 @@
 
 A job search run by two scheduled AI agents, with a Google Sheet as the only record.
 
-A one-time role setup asks what role(s) you want, in first, second and third
-degree of fit, and builds your search profile and a source catalog from the
-answers. Then one agent reads your email and updates the processes you are in. The other pulls
-new openings and new funding rounds from free public sources, checks each lead
-on the employer's own job board, and adds what fits. Both write to the same
-sheet, both record what they checked and when, and both stop and tell you when
-something they depend on is down.
+You answer a few questions about the roles you want and when the agents should
+run. After that, one agent reads your email and keeps your active applications
+and follow-up dates current. The other finds new openings and funding rounds,
+checks each lead on the employer's own job board, and adds what fits. You get a
+short report after each run. Nothing is ever sent or applied to on your behalf.
 
-This skill holds the prompts, the sheet layout, a reference catalog of free
-sources with their quirks, and four small scripts the agents call from a shell. It contains no
-data. You bring your own sheet, email account and search criteria.
+## Key attributes
 
-It was built with Claude scheduled tasks and Claude's Gmail, Google Sheets and
-Chrome connectors, but the prompts are plain text and the design does not
-depend on one vendor.
+- **Least privilege.** Each agent gets only the tools its job needs. The email
+  agent only searches and reads mail; the data agent never touches email and
+  never applies to a job.
+- **Idempotent, incremental runs.** The sheet records the last pull date of each
+  source, and every addition is checked for duplicates, so running twice does
+  not add the same thing twice.
+- **Stops and reports on failure.** A missing dependency is named in the report
+  instead of being worked around.
+- **Verified at the source.** A listing from an aggregator or connector is a
+  lead until the employer's own board confirms it, and every company gets a
+  scam risk rating.
+- **Tested Python checks.** Deduplication, board reading and scam signals run as
+  scripts with offline tests, which keeps model token use down.
+
+## MCP connectors
+
+The agents reach your mail, your sheet and job boards through MCP (Model Context
+Protocol) connectors. Connect the ones you want before setup.
+
+| Connector | Used for | Needed? |
+|---|---|---|
+| Gmail | Email agent: search and read mail | Yes |
+| Google Sheets | Both agents: the record | Yes |
+| Indeed | Data agent: job search and company data | Optional |
+| Dice | Data agent: software and IT job search | Optional |
+| ZipRecruiter | Data agent: US and Canada job search | Optional |
+| Jobs by Workable | Data agent: jobs posted on Workable | Optional |
+| Snagajob | Data agent: hourly and local work | Optional |
+
+The data agent also needs a shell, web fetch and a browser (it was built with
+Claude in Chrome). Allowed tools and quirks for the job connectors are in
+[`sources/catalog.md`](sources/catalog.md#job-board-mcp-connectors).
+
+The skill was built with Claude scheduled tasks, but the prompts are plain text
+and the design does not depend on one vendor. It contains no data: you bring
+your own sheet, email account and search criteria.
 
 ## How it works
 
@@ -27,7 +56,7 @@ roles never inherits engineering patterns or crypto sources. There is no
 default profile: the ATS script will not run without one.
 
 ```
-                 Monday 04:37 (your time zone)
+           each on the time and frequency you choose
                  ┌─────────────────────────────┐
                  │                             │
    ┌─────────────▼───────────┐   ┌─────────────▼──────────────┐
@@ -109,6 +138,18 @@ Paths are relative to this folder.
 
 ## Setup
 
+Setup is done once, in this order: install the skill, answer the role and
+schedule questions, create the sheet and config, then create the two scheduled
+tasks and try each by hand. Before you start, have:
+
+- the roles you want, ranked as first, second and third choice, plus locations,
+  levels and a normal pay range
+- the time and frequency you want for each run
+- Gmail and Google Sheets connected, plus any job connectors from the table
+  above
+- a computer with a browser, and optionally free API keys for sources that use
+  them
+
 Install the skill first. In Claude Code (2.1.275 or later), run:
 
 ```
@@ -119,7 +160,8 @@ Or copy this folder to `~/.claude/skills/job-pipeline`. Steps for each are in
 the [repo README](../README.md#install).
 
 1. Run `prompts/role-setup.md`. Answer its questions about the role(s) you
-   want and how a first, second and third degree fit differs. It writes
+   want, how a first, second and third degree fit differs, and the time and
+   frequency of each run. It writes
    `role_profile.json` and `catalog.md` beside your config and fills the scope
    in `config.yaml`. Do this before the first run; nothing else works without
    a profile.
@@ -130,10 +172,20 @@ the [repo README](../README.md#install).
    you have. Role setup fills the role-dependent fields.
 4. Fill the placeholders in both prompts from your config. Put API keys only in
    the data agent's task, never in this repo.
-5. Create two scheduled tasks, one per prompt. Give the email agent only the
-   mail and sheet connectors. Give the data agent the sheet connector, a shell
-   and browser access. If you use browser-only sources, bind the data task to
-   the computer that runs the browser.
+5. Create two scheduled tasks, one per prompt, each with its own time and
+   frequency:
+
+   | Task | Default | Access |
+   |---|---|---|
+   | Email sync | every Monday, 04:37 | Gmail search and read, Google Sheets |
+   | Data refresh | every Monday, 04:37 | Google Sheets, job connectors, shell, web fetch, browser |
+
+   Where your scheduler or connector settings can block individual tools, block
+   the ones an agent does not need. Otherwise that limit is only an instruction
+   in the prompt. If you use browser-only sources, bind the data task to the
+   computer that runs the browser. Claude desktop scheduled tasks run only while
+   the app is open and the computer is awake, and a missed run starts when the
+   app next opens.
 6. Run each task once by hand and read the report before you let it run on a
    schedule.
 

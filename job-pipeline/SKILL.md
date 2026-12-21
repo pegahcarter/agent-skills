@@ -33,6 +33,17 @@ cannot find it.
 Both agents report in one short message: what changed, what is due, what needs a
 decision. The sheet layout is in `schema/sheet.md`.
 
+## MCP connectors
+
+| Used by | Connectors |
+|---|---|
+| Email sync | Gmail (search and read tools only), Google Sheets |
+| Data refresh | Google Sheets, and any of the job connectors: Indeed, Dice, ZipRecruiter, Jobs by Workable, Snagajob |
+
+The job connectors are optional. Allowed tools and quirks for each are under
+"Job board MCP connectors" in `sources/catalog.md`. Check which ones the user
+has connected before naming them in a task.
+
 ## Rules
 
 1. The sheet is the only record. Read it before writing, match rows by
@@ -71,7 +82,8 @@ Do role setup before setting up the data refresh task. There is no default role.
 config already holds a scope.
 
 When setting up the scheduled tasks, fill every `{{PLACEHOLDER}}` in the
-prompt from `config.yaml`. A scheduled task does not run from this folder, so
+prompt from `config.yaml`. Set each task's time and frequency from `schedules`;
+if the user has not said what they want, ask. A scheduled task does not run from this folder, so
 write script and file paths in the task text as absolute paths into this
 folder. Put API keys only in the task text, in the KEYS block. Never write a
 key to a file, the sheet, a report or the repo.
