@@ -14,18 +14,25 @@ you bring your own config, sheets and files.
 | [job-pipeline](job-pipeline/) | A role setup for any kind of job search, then two scheduled agents that sync job-search email and refresh job and funding leads into one Google Sheet. |
 | [trip-planner](trip-planner/) | Plans a multi-week road trip from one itinerary file, with trackers for hotels, restaurants and producers. |
 | [forge-attest](https://github.com/crossecute/forge-attest) | Builds Gnosis Safe transactions as Forge scripts and proves the queued transaction is their output. Lives in its own repo. |
+| [shotpost](https://github.com/pegahcarter/shotpost) | Turns phone clips into finished short vertical videos and posts them to seven sites. Lives in its own repo, with the command line tool it uses. |
 
 forge-attest is not a folder in this repo. It is a Claude Code plugin with
 two skills that run scripts from the plugin's own root, so it installs as a
 plugin only. This repo's marketplace points to its default branch. To pin a
 reviewed commit, follow its README instead.
 
+shotpost is not a folder in this repo either. Its skill is part of the
+[shotpost package](https://github.com/pegahcarter/shotpost#install), so install
+the package first. If you use Claude Code, `shotpost setup` then puts the skill
+in `~/.claude/skills/` and you don't need the plugin too. The plugin follows
+the default branch of the shotpost repo.
+
 ## Install
 
 Install only the skills you want. Each one works on its own.
 
 **Claude Code, as plugins.** This repo is a plugin marketplace named
-`pegahcarter`. Add it once, then install any of the three:
+`pegahcarter`. Add it once, then install any of the four:
 
 ```bash
 claude plugin marketplace add pegahcarter/agent-skills
@@ -35,7 +42,8 @@ claude plugin marketplace add pegahcarter/agent-skills
 claude plugin install trip-planner@pegahcarter
 ```
 
-The other two are `job-pipeline@pegahcarter` and `forge-attest@pegahcarter`.
+The others are `job-pipeline@pegahcarter`, `forge-attest@pegahcarter` and
+`shotpost@pegahcarter`.
 Claude Code keeps the installed copy in its plugin cache and replaces it on
 update, so keep your `config.yaml` outside it and tell the skill where it is.
 
