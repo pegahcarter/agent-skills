@@ -28,6 +28,17 @@
       },
       "description": "Builds Gnosis Safe transactions as Forge scripts and proves the queued transaction is their output.",
       "category": "security"
+    },
+    {
+      "name": "shotpost",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/pegahcarter/shotpost.git",
+        "path": "src/shotpost/skill"
+      },
+      "description": "Turns phone clips into finished short vertical videos and posts them, with the shotpost command line tool.",
+      "license": "MIT",
+      "category": "productivity"
     }
   ]
 }
