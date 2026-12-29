@@ -21,6 +21,20 @@
       "category": "productivity"
     },
     {
+      "name": "check-dependents",
+      "source": "./check-dependents",
+      "description": "A pre-commit checklist for finding the callers, docs, tests and specs that depend on a change.",
+      "license": "MIT",
+      "category": "development"
+    },
+    {
+      "name": "after-merge",
+      "source": "./after-merge",
+      "description": "Wraps up a merged pull request: retargets open PRs, deletes the branch, syncs, fixes CI and recaps the work.",
+      "license": "MIT",
+      "category": "development"
+    },
+    {
       "name": "forge-attest",
       "source": {
         "source": "github",

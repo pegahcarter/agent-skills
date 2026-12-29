@@ -2,10 +2,10 @@
 
 [![CI](https://github.com/pegahcarter/agent-skills/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pegahcarter/agent-skills/actions/workflows/ci.yml)
 
-Claude skills built from real projects. Each skill has its own folder with
-prompts, schemas, field notes from actual use, and scripts that use only the
-Python standard library and come with tests. No folder holds personal data:
-you bring your own config, sheets and files.
+Claude skills built from real projects. Each skill has its own folder. The
+larger ones add prompts, schemas, field notes from actual use, and scripts that
+use only the Python standard library and come with tests. No folder holds
+personal data: you bring your own config, sheets and files.
 
 ## Skills
 
@@ -13,6 +13,8 @@ you bring your own config, sheets and files.
 |---|---|
 | [job-pipeline](job-pipeline/) | A role setup for any kind of job search, then two scheduled agents that sync job-search email and refresh job and funding leads into one Google Sheet. |
 | [trip-planner](trip-planner/) | Plans a multi-week road trip from one itinerary file, with trackers for hotels, restaurants and producers. |
+| [check-dependents](check-dependents/) | A checklist to run before a commit, for finding everything that depends on the change: callers, docs, tests, specs and cost. |
+| [after-merge](after-merge/) | Cleans up after a merged pull request: retargets open PRs, deletes the branch, syncs, fixes CI and recaps the work. Needs the GitHub CLI (`gh`). |
 | [forge-attest](https://github.com/crossecute/forge-attest) | Builds Gnosis Safe transactions as Forge scripts and proves the queued transaction is their output. Lives in its own repo. |
 | [shotpost](https://github.com/pegahcarter/shotpost) | Turns phone clips into finished short vertical videos and posts them to seven sites. Lives in its own repo, with the command line tool it uses. |
 
@@ -32,7 +34,7 @@ the default branch of the shotpost repo.
 Install only the skills you want. Each one works on its own.
 
 **Claude Code, as plugins.** This repo is a plugin marketplace named
-`pegahcarter`. Add it once, then install any of the four:
+`pegahcarter`. Add it once, then install any of the six:
 
 ```bash
 claude plugin marketplace add pegahcarter/agent-skills
@@ -42,7 +44,8 @@ claude plugin marketplace add pegahcarter/agent-skills
 claude plugin install trip-planner@pegahcarter
 ```
 
-The others are `job-pipeline@pegahcarter`, `forge-attest@pegahcarter` and
+The others are `job-pipeline@pegahcarter`, `check-dependents@pegahcarter`,
+`after-merge@pegahcarter`, `forge-attest@pegahcarter` and
 `shotpost@pegahcarter`.
 Claude Code keeps the installed copy in its plugin cache and replaces it on
 update, so keep your `config.yaml` outside it and tell the skill where it is.
@@ -60,8 +63,8 @@ ln -s "$PWD/trip-planner" ~/.claude/skills/trip-planner
 
 Claude Code picks up the new skill in a running session. If
 `~/.claude/skills/` did not exist when the session started, run
-`/reload-skills`. Then copy `config.example.yaml` to `config.yaml` in the
-skill folder and fill it in.
+`/reload-skills`. If the skill folder has a `config.example.yaml`, copy it to
+`config.yaml` there and fill it in.
 
 **Claude app.** Code execution must be enabled (on individual plans, under
 Settings > Capabilities; on Team and Enterprise, an owner enables it). Zip one
