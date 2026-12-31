@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        skill: [job-pipeline, trip-planner]
+        skill: [job-pipeline, secret-exposure, trip-planner]
         python-version: ['3.11', '3.14']
     defaults:
       run:
