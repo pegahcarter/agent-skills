@@ -21,6 +21,13 @@
       "category": "productivity"
     },
     {
+      "name": "secret-exposure",
+      "source": "./secret-exposure",
+      "description": "Finds the secrets a local AI agent could read, in one repo or the whole machine, and helps move each one out of its reach.",
+      "license": "MIT",
+      "category": "security"
+    },
+    {
       "name": "check-dependents",
       "source": "./check-dependents",
       "description": "A pre-commit checklist for finding the callers, docs, tests and specs that depend on a change.",

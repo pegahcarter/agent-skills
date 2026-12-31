@@ -19,10 +19,11 @@ request against `main`. Use Conventional Commits for commit messages, such as
 
 ## Validation
 
-Run both suites from the repo root in separate processes:
+Run all three suites from the repo root in separate processes:
 
 ```bash
 python3 -m unittest discover -s job-pipeline/tests -v
+python3 -m unittest discover -s secret-exposure/tests -v
 python3 -m unittest discover -s trip-planner/tests -v
 git diff --check
 ```
@@ -41,7 +42,7 @@ Describe the problem, the resulting behavior and the checks you ran. Mention
 any limits that reviewers need to assess. Keep commit messages and PR
 descriptions free of generated-by footers and assistant attribution.
 
-The merge rules for `main` require all four CI checks to pass, the branch to
+The merge rules for `main` require all six CI checks to pass, the branch to
 be up to date, and review conversations to be resolved. Direct pushes,
 force pushes and branch deletion are blocked. An approving review is
 optional so the maintainer can merge solo changes.

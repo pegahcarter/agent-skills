@@ -13,6 +13,7 @@ personal data: you bring your own config, sheets and files.
 |---|---|
 | [job-pipeline](job-pipeline/) | A role setup for any kind of job search, then two scheduled agents that sync job-search email and refresh job and funding leads into one Google Sheet. |
 | [trip-planner](trip-planner/) | Plans a multi-week road trip from one itinerary file, with trackers for hotels, restaurants and producers. |
+| [secret-exposure](secret-exposure/) | Finds the secrets a local AI agent could read, in one repo or the whole machine, and helps move each one out of its reach. Lists paths and names, never values. |
 | [check-dependents](check-dependents/) | A checklist to run before a commit, for finding everything that depends on the change: callers, docs, tests, specs and cost. |
 | [after-merge](after-merge/) | Cleans up after a merged pull request: retargets open PRs, deletes the branch, syncs, fixes CI and recaps the work. Needs the GitHub CLI (`gh`). |
 | [forge-attest](https://github.com/crossecute/forge-attest) | Builds Gnosis Safe transactions as Forge scripts and proves the queued transaction is their output. Lives in its own repo. |
@@ -34,7 +35,7 @@ the default branch of the shotpost repo.
 Install only the skills you want. Each one works on its own.
 
 **Claude Code, as plugins.** This repo is a plugin marketplace named
-`pegahcarter`. Add it once, then install any of the six:
+`pegahcarter`. Add it once, then install any of the seven:
 
 ```bash
 claude plugin marketplace add pegahcarter/agent-skills
@@ -44,9 +45,9 @@ claude plugin marketplace add pegahcarter/agent-skills
 claude plugin install trip-planner@pegahcarter
 ```
 
-The others are `job-pipeline@pegahcarter`, `check-dependents@pegahcarter`,
-`after-merge@pegahcarter`, `forge-attest@pegahcarter` and
-`shotpost@pegahcarter`.
+The others are `job-pipeline@pegahcarter`, `secret-exposure@pegahcarter`,
+`check-dependents@pegahcarter`, `after-merge@pegahcarter`,
+`forge-attest@pegahcarter` and `shotpost@pegahcarter`.
 Claude Code keeps the installed copy in its plugin cache and replaces it on
 update, so keep your `config.yaml` outside it and tell the skill where it is.
 
@@ -84,11 +85,12 @@ in [job-pipeline/README.md](job-pipeline/README.md#setup).
 
 ## Tests
 
-Run both offline test suites from the repo root. No extra packages, API keys
+Run all three offline test suites from the repo root. No extra packages, API keys
 or personal config are needed:
 
 ```bash
 python3 -m unittest discover -s job-pipeline/tests -v
+python3 -m unittest discover -s secret-exposure/tests -v
 python3 -m unittest discover -s trip-planner/tests -v
 ```
 
